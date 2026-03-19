@@ -1,52 +1,134 @@
-import { useMemo } from 'react'
-import { NotificationTester } from '../features/notifications/NotificationTester'
+import { Activity, Clock, ShieldAlert, Users, type LucideIcon } from 'lucide-react'
+import { SectionHeader } from './dashboard/components/SectionHeader'
+import { ActivityItem, type ActivityItemData } from './dashboard/components/ActivityItem'
+import { DashboardKpiCard, type DashboardKpiTrend } from './dashboard/components/DashboardKpiCard'
+import { AlertPanel } from './dashboard/components/AlertPanel'
 
-const mockKpis = [
-  { label: 'Active Patients', value: '312', sub: '+4.1% WoW' },
-  { label: 'Open Care Plans', value: '68', sub: 'On track' },
-  { label: 'Avg Response Time', value: '2h 14m', sub: '-18m' },
-  { label: 'Critical Alerts', value: '3', sub: '24h' },
+const kpis: Array<{
+  id: string
+  label: string
+  value: string
+  icon: LucideIcon
+  trend: DashboardKpiTrend
+  vsText: string
+}> = [
+  {
+    id: 'active-patients',
+    label: 'Active Patients',
+    value: '312',
+    icon: Users,
+    trend: { value: '+4.1% WoW', direction: 'up', tone: 'good' },
+    vsText: 'vs last week',
+  },
+  {
+    id: 'care-plans',
+    label: 'Open Care Plans',
+    value: '68',
+    icon: Activity,
+    trend: { value: '+6% 30d', direction: 'up', tone: 'good' },
+    vsText: 'vs last week',
+  },
+  {
+    id: 'response-time',
+    label: 'Avg Response Time',
+    value: '2h 14m',
+    icon: Clock,
+    trend: { value: '-18m', direction: 'down', tone: 'good' },
+    vsText: 'vs last week',
+  },
+  {
+    id: 'critical-alerts',
+    label: 'Critical Alerts',
+    value: '3',
+    icon: ShieldAlert,
+    trend: { value: '+1 since yesterday', direction: 'up', tone: 'bad' },
+    vsText: 'vs last week',
+  },
+]
+
+const activityItems: ActivityItemData[] = [
+  {
+    id: 'a1',
+    initials: 'JW',
+    name: 'James Wilson',
+    condition: 'COPD Exacerbation',
+    action: 'Admitted',
+    timestamp: '18m ago',
+    risk: 'high',
+    statusLabel: 'Admitted',
+    statusTone: 'bad',
+  },
+  {
+    id: 'a2',
+    initials: 'EP',
+    name: 'Ethan Patel',
+    condition: 'Hypertension',
+    action: 'Re-custed',
+    timestamp: '45m ago',
+    risk: 'moderate',
+    statusLabel: 'Admitted',
+    statusTone: 'warn',
+  },
+  {
+    id: 'a3',
+    initials: 'OD',
+    name: 'Olivia Davis',
+    condition: 'Care Plan updated',
+    action: 'Care Plan',
+    timestamp: '2h ago',
+    risk: 'low',
+    statusLabel: 'Admitted',
+    statusTone: 'good',
+  },
+  {
+    id: 'a4',
+    initials: 'NJ',
+    name: 'Noah Johnson',
+    condition: 'Discharge checklist',
+    action: 'Completed',
+    timestamp: 'Yesterday',
+    risk: 'moderate',
+    statusLabel: 'Admitted',
+    statusTone: 'warn',
+  },
 ]
 
 export default function DashboardPage() {
-  const cards = useMemo(() => mockKpis, [])
-
   return (
-    <div style={{ display: 'grid', gap: 16 }}>
-      <div style={{ display: 'grid', gap: 6 }}>
-        <div style={{ fontSize: 28, fontWeight: 900, letterSpacing: '-0.8px' }}>
-          Healthcare Operations
-        </div>
-        <div style={{ color: 'var(--text)', fontSize: 14 }}>
-          B2B dashboard view: patient workflow, alerts, and analytics in one place.
-        </div>
-      </div>
+    <div className="dashboardPage">
+      <SectionHeader
+        title="Healthcare Operations"
+        subtitle="B2B dashboard view: patient workflow, alerts, and analytics in one place."
+      />
 
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-          gap: 12,
-        }}
-        className="responsiveKpiGrid"
-      >
-        {cards.map((c) => (
-          <div key={c.label} className="kpiCard">
-            <div className="kpiLabel">{c.label}</div>
-            <div className="kpiValue">{c.value}</div>
-            <div className="kpiSub">{c.sub}</div>
-          </div>
+      <div className="dashboardKpiGrid dashboardKpiGrid4">
+        {kpis.map((k) => (
+          <DashboardKpiCard
+            key={k.id}
+            icon={k.icon}
+            label={k.label}
+            value={k.value}
+            trend={k.trend}
+            vsText={k.vsText}
+          />
         ))}
       </div>
 
-      <div style={{ display: 'grid', gap: 10 }}>
-        <div style={{ fontWeight: 850, color: 'var(--text-h)' }}>
-          Live Alerts (Local Notification Demo)
+      <div className="dashboardMainGrid">
+        <div className="panel activityPanel">
+          <div className="activityPanelHeader">
+            <div className="activityPanelTitle">Activity Feed</div>
+            <div className="activityPanelSubtitle">Operation events and workflow outcomes.</div>
+          </div>
+
+          <div className="activityList" role="list" aria-label="Activity feed">
+            {activityItems.map((item) => (
+              <ActivityItem key={item.id} item={item} />
+            ))}
+          </div>
         </div>
-        <div style={{ color: 'var(--text)', fontSize: 13 }}>
-          Click the trigger below to simulate real-time healthcare alerts using a service worker.
-        </div>
-        <NotificationTester />
+
+        <AlertPanel />
       </div>
     </div>
   )

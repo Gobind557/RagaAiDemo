@@ -1,13 +1,21 @@
 .appShell {
-  display: grid;
-  grid-template-columns: 260px 1fr;
+  display: block;
   min-height: 100svh;
 }
 
 .sidebar {
-  background: rgba(0, 0, 0, 0.03);
-  border-right: 1px solid var(--border);
+  background: #111827;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
   padding: 20px 16px;
+  color: #e5e7eb;
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 260px;
+  box-sizing: border-box;
+  overflow-y: auto;
+  z-index: 60;
 }
 
 .brand {
@@ -28,7 +36,7 @@
 .brandText {
   font-weight: 650;
   letter-spacing: -0.2px;
-  color: var(--text-h);
+  color: #e5e7eb;
 }
 
 .nav {
@@ -41,20 +49,30 @@
   padding: 10px 12px;
   border-radius: 10px;
   text-decoration: none;
-  color: var(--text);
+  color: #d1d5db;
   font-weight: 550;
+  background: transparent;
 }
 
 .navItem.active {
-  background: rgba(170, 59, 255, 0.1);
-  border: 1px solid rgba(170, 59, 255, 0.35);
-  color: var(--text-h);
+  background: #7c3aed;
+  border: 1px solid rgba(124, 58, 237, 0.8);
+  color: #ffffff;
+}
+
+.navItem.active:hover {
+  background: #6d28d9;
+}
+
+.navItem:hover {
+  background: rgba(255, 255, 255, 0.06);
 }
 
 .main {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  margin-left: 260px; /* offset fixed sidebar */
 }
 
 .topbar {
@@ -63,7 +81,11 @@
   align-items: center;
   padding: 16px 18px;
   border-bottom: 1px solid var(--border);
-  background: rgba(0, 0, 0, 0.01);
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 1px 0 rgba(2, 6, 23, 0.02);
+  position: sticky;
+  top: 0;
+  z-index: 50; /* above page content */
 }
 
 .topbarTitle {
@@ -82,7 +104,7 @@
   padding: 8px 10px;
   border-radius: 999px;
   border: 1px solid var(--border);
-  background: rgba(0, 0, 0, 0.01);
+  background: rgba(255, 255, 255, 0.9);
   max-width: 240px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -92,6 +114,9 @@
 
 .content {
   padding: 18px;
+  flex: 1;
+  min-height: 0;
+  overflow: visible; /* let window scroll on other pages */
 }
 
 .centeredScreen {
@@ -119,8 +144,12 @@
 }
 
 @media (max-width: 900px) {
-  .appShell {
-    grid-template-columns: 76px 1fr;
+  .sidebar {
+    width: 76px;
+    padding: 20px 10px;
+  }
+  .main {
+    margin-left: 76px;
   }
   .brandText {
     display: none;
