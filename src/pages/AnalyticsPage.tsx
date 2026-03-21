@@ -249,7 +249,11 @@ export default function AnalyticsPage() {
           ) : (
             <div className="analyticsChartArea">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={readmissionData} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
+                <BarChart
+                  data={readmissionData}
+                  margin={{ top: 10, right: 12, left: 0, bottom: 0 }}
+                  barCategoryGap="20%"
+                >
                   <CartesianGrid strokeDasharray="3 3" vertical={false} />
                   <XAxis dataKey="day" tick={{ fontSize: 12 }} />
                   <YAxis tick={{ fontSize: 12 }} />
@@ -257,7 +261,6 @@ export default function AnalyticsPage() {
                   <Bar
                     dataKey="value"
                     radius={[10, 10, 0, 0]}
-                    barCategoryGap="20%"
                     onMouseLeave={() => setActiveBarIndex(null)}
                   >
                     {readmissionData.map((d, idx) => (
