@@ -21,19 +21,21 @@ export function ActivityItem({ item }: { item: ActivityItemData }) {
         {item.initials}
       </div>
 
-      <div className="activityBody">
-        <div className="activityLine1">
-          <div className="activityName">{item.name}</div>
-        </div>
-
+      <div className="activityMain">
+        <div className="activityName">{item.name}</div>
         <div className="activityCondition">{item.condition}</div>
-
-        <div className="activityLine2">
+        <div className="activityActionRow">
           <span className="activityAction">{item.action}</span>
-          <span className={`statusPill status_${item.statusTone}`}>{item.statusLabel}</span>
-          <span className="activityTimestamp">{item.timestamp}</span>
-          <RiskBadge risk={item.risk} />
         </div>
+      </div>
+
+      <div className="activityStatus">
+        <span className={`statusPill status_${item.statusTone}`}>{item.statusLabel}</span>
+      </div>
+
+      <div className="activityRight">
+        <span className="activityTimestamp">{item.timestamp}</span>
+        <RiskBadge risk={item.risk} />
       </div>
     </div>
   )

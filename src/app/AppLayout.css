@@ -1,5 +1,6 @@
 .appShell {
-  display: block;
+  display: flex;
+  align-items: stretch;
   min-height: 100svh;
 }
 
@@ -8,14 +9,14 @@
   border-right: 1px solid rgba(255, 255, 255, 0.08);
   padding: 20px 16px;
   color: #e5e7eb;
-  position: fixed;
-  top: 0;
-  bottom: 0;
-  left: 0;
   width: 260px;
   box-sizing: border-box;
+  position: sticky;
+  top: 0;
+  height: 100svh;
   overflow-y: auto;
   z-index: 60;
+  flex: 0 0 auto;
 }
 
 .brand {
@@ -34,7 +35,7 @@
 }
 
 .brandText {
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.2px;
   color: #e5e7eb;
 }
@@ -50,7 +51,7 @@
   border-radius: 10px;
   text-decoration: none;
   color: #d1d5db;
-  font-weight: 550;
+  font-weight: 500;
   background: transparent;
 }
 
@@ -72,7 +73,7 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  margin-left: 260px; /* offset fixed sidebar */
+  flex: 1;
 }
 
 .topbar {
@@ -83,13 +84,12 @@
   border-bottom: 1px solid var(--border);
   background: rgba(255, 255, 255, 0.85);
   box-shadow: 0 1px 0 rgba(2, 6, 23, 0.02);
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 50; /* above page content */
 }
 
 .topbarTitle {
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.2px;
   color: var(--text-h);
 }
@@ -109,7 +109,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-weight: 550;
+  font-weight: 500;
 }
 
 .content {
@@ -145,18 +145,37 @@
 
 @media (max-width: 900px) {
   .sidebar {
-    width: 76px;
-    padding: 20px 10px;
-  }
-  .main {
-    margin-left: 76px;
+    width: 84px;
+    padding: 20px 8px;
   }
   .brandText {
     display: none;
   }
+  .nav {
+    gap: 6px;
+  }
   .navItem {
-    text-align: center;
+    text-align: left;
     padding: 10px 8px;
+    width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    line-height: 1;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 480px) {
+  .topbar {
+    padding: 14px 12px;
+  }
+  .topbarRight {
+    gap: 10px;
+    flex-wrap: wrap;
   }
 }
 

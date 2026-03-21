@@ -21,9 +21,11 @@ export function DashboardKpiCard({
 }) {
   const TrendIcon = trend.direction === 'up' ? '↑' : '↓'
   const toneClass = trend.tone === 'good' ? 'trend_good' : 'trend_bad'
+  const tintClass =
+    trend.tone === 'bad' ? 'kpiTint_alert' : trend.direction === 'down' ? 'kpiTint_neutral' : 'kpiTint_positive'
 
   return (
-    <div className="kpiCard dashboardKpiCard" aria-label={`${label} KPI`}>
+    <div className={`kpiCard dashboardKpiCard ${tintClass}`} aria-label={`${label} KPI. ${vsText}`}>
       <div className="dashboardKpiTop">
         <div className="dashboardKpiLabelWrap">
           <div className="kpiLabel">{label}</div>
@@ -42,7 +44,6 @@ export function DashboardKpiCard({
           </span>
           <span className="kpiTrendValue">{trend.value}</span>
         </div>
-        <div className="dashboardKpiVs">{vsText}</div>
       </div>
     </div>
   )

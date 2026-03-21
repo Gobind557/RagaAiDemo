@@ -1,90 +1,61 @@
 import { useEffect, useMemo, useState } from 'react'
+import { ResponsiveContainer, CartesianGrid, Tooltip, XAxis, YAxis, LineChart, Line, BarChart, Bar, Cell } from 'recharts'
 import { Skeleton } from '../shared/ui/Skeleton'
 import { ErrorBanner } from '../shared/ui/ErrorBanner'
-import { KpiCard } from '../shared/ui/KpiCard'
-import { Card } from '../shared/ui/Card'
+import { KpiCard } from './analytics/components/KpiCard'
+import { ChartCard } from './analytics/components/ChartCard'
+import { ProgressBar } from './analytics/components/ProgressBar'
+import { CohortItem } from './analytics/components/CohortItem'
+import './analytics/analytics.css'
 
-function Progress({ value, label }: { value: number; label: string }) {
-  const pct = Math.max(0, Math.min(100, value))
+type Range = '7d' | '30d'
+
+function getChipTone(trend: { direction: 'up' | 'down'; tone: 'good' | 'bad' }): 'positive' | 'negative' {
+  return trend.tone === 'bad' ? 'negative' : 'positive'
+}
+
+function getAccentTone(trend: { direction: 'up' | 'down'; tone: 'good' | 'bad' }): 'positive' | 'negative' | 'neutral' {
+  if (trend.tone === 'bad') return 'negative'
+  return trend.direction === 'down' ? 'neutral' : 'positive'
+}
+
+type ChartPoint = { day: string; value: number }
+
+function AnalyticsTooltip({
+  active,
+  payload,
+  label,
+  metric,
+  suffix,
+}: {
+  active?: boolean
+  payload?: Array<{ value: number }>
+  label?: string
+  metric: string
+  suffix?: string
+}) {
+  if (!active || !payload || payload.length === 0) return null
+  const v = payload[0]?.value
   return (
-    <div style={{ display: 'grid', gap: 8 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
-        <div style={{ fontWeight: 750, color: 'var(--text-h)' }}>{label}</div>
-        <div style={{ fontWeight: 750 }}>{pct.toFixed(0)}%</div>
-      </div>
-      <div style={{ height: 12, borderRadius: 999, background: 'rgba(0,0,0,0.05)', border: '1px solid var(--border)' }}>
-        <div
-          style={{
-            height: '100%',
-            width: `${pct}%`,
-            borderRadius: 999,
-            background: 'linear-gradient(90deg, rgba(170,59,255,0.3), rgba(170,59,255,0.85))',
-          }}
-        />
+    <div className="analyticsChartTooltip">
+      <div className="analyticsTooltipTitle">{label}</div>
+      <div className="analyticsTooltipRow">
+        <div>{metric}</div>
+        <div>
+          {v}
+          {suffix ?? ''}
+        </div>
       </div>
     </div>
-  )
-}
-
-function LineChart({ values }: { values: number[] }) {
-  const W = 420
-  const H = 180
-  const min = Math.min(...values)
-  const max = Math.max(...values)
-  const span = max - min || 1
-
-  const points = values.map((v, i) => {
-    const x = (i / (values.length - 1 || 1)) * W
-    const y = H - ((v - min) / span) * H
-    return { x, y, v }
-  })
-
-  const d = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(2)} ${p.y.toFixed(2)}`).join(' ')
-
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" height="180" aria-label="Patient inflow line chart" role="img">
-      {[0.25, 0.5, 0.75].map((t) => (
-        <line key={t} x1={0} x2={W} y1={H * t} y2={H * t} stroke="rgba(0,0,0,0.08)" strokeWidth={1} />
-      ))}
-      <path d={d} fill="none" stroke="rgba(170,59,255,0.95)" strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" />
-      {points.map((p, i) => (
-        <circle key={i} cx={p.x} cy={p.y} r={5} fill="#fff" stroke="rgba(170,59,255,0.95)" strokeWidth={2} />
-      ))}
-    </svg>
-  )
-}
-
-function BarChart({ values }: { values: number[] }) {
-  const W = 420
-  const H = 180
-  const min = 0
-  const max = Math.max(...values, 1)
-  const barCount = values.length
-  const gap = 8
-  const barW = (W - gap * (barCount - 1)) / barCount
-
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" height="180" aria-label="Readmission rate bar chart" role="img">
-      {[0.25, 0.5, 0.75].map((t) => (
-        <line key={t} x1={0} x2={W} y1={H * t} y2={H * t} stroke="rgba(0,0,0,0.08)" strokeWidth={1} />
-      ))}
-      {values.map((v, i) => {
-        const pct = (v - min) / (max - min || 1)
-        const h = pct * H
-        const x = i * (barW + gap)
-        const y = H - h
-        const tone = pct >= 0.7 ? 'rgba(220,38,38,0.85)' : pct >= 0.45 ? 'rgba(234,179,8,0.85)' : 'rgba(34,197,94,0.85)'
-        return <rect key={i} x={x} y={y} width={barW} height={h} rx={10} fill={tone} />
-      })}
-    </svg>
   )
 }
 
 export default function AnalyticsPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [range, setRange] = useState<'7d' | '30d'>('30d')
+  const [range, setRange] = useState<Range>('30d')
   const [chartLoading, setChartLoading] = useState(false)
+  const [activeBarIndex, setActiveBarIndex] = useState<number | null>(null)
 
   useEffect(() => {
     const t = window.setTimeout(() => setLoading(false), 650)
@@ -95,8 +66,10 @@ export default function AnalyticsPage() {
     const params = new URLSearchParams(window.location.search)
     const simulate = params.get('error')
     if (simulate === 'analytics') {
-      setError('Simulated analytics module error (demo).')
-      setLoading(false)
+      window.setTimeout(() => {
+        setError('Simulated analytics module error (demo).')
+        setLoading(false)
+      }, 0)
     }
   }, [])
 
@@ -115,29 +88,31 @@ export default function AnalyticsPage() {
       ? { value: '6.1%', trend: '-0.7%', direction: 'down' as const, tone: 'good' as const }
       : { value: '6.8%', trend: '+0.3%', direction: 'up' as const, tone: 'bad' as const }
 
+    const subtext = is7 ? 'Last 7 days' : 'Last 30 days'
+
     return [
       {
         label: 'Patient Inflow',
         value: inflow.value,
-        sub: is7 ? 'Last 7 days' : 'Last 30 days',
+        subtext,
         trend: { label: inflow.trend, direction: inflow.direction, tone: inflow.tone },
       },
       {
         label: 'Bed Occupancy Rate',
         value: occupancy.value,
-        sub: is7 ? 'Avg occupancy' : 'Avg occupancy',
+        subtext,
         trend: { label: occupancy.trend, direction: occupancy.direction, tone: occupancy.tone },
       },
       {
         label: 'Avg Treatment Time',
         value: treatment.value,
-        sub: 'Median SLA',
+        subtext,
         trend: { label: treatment.trend, direction: treatment.direction, tone: treatment.tone },
       },
       {
         label: 'Readmission Rate',
         value: readmission.value,
-        sub: 'Cohort risk',
+        subtext,
         trend: { label: readmission.trend, direction: readmission.direction, tone: readmission.tone },
       },
     ]
@@ -152,21 +127,22 @@ export default function AnalyticsPage() {
   }, [range])
 
   useEffect(() => {
-    setChartLoading(true)
+    const t1 = window.setTimeout(() => setChartLoading(true), 0)
     const t = window.setTimeout(() => setChartLoading(false), 420)
-    return () => window.clearTimeout(t)
+    return () => {
+      window.clearTimeout(t1)
+      window.clearTimeout(t)
+    }
   }, [range])
 
   if (loading) {
     return (
-      <div style={{ display: 'grid', gap: 16 }}>
-        <div style={{ fontSize: 28, fontWeight: 900, letterSpacing: '-0.8px' }}>
-          Analytics (B2B KPIs)
+      <div className="analyticsPage">
+        <div className="analyticsHero">
+          <div className="analyticsTitle">Analytics (B2B KPIs)</div>
         </div>
-        <div className="responsiveKpiGrid">
-          {Array.from({ length: 4 }).map((_, idx) => (
-            <Skeleton key={idx} height={140} />
-          ))}
+        <div className="analyticsAnalyticsGridKpis">
+          {Array.from({ length: 4 }).map((_, idx) => <Skeleton key={idx} height={140} />)}
         </div>
         <Skeleton height={220} />
       </div>
@@ -175,27 +151,36 @@ export default function AnalyticsPage() {
 
   if (error) {
     return (
-      <div style={{ display: 'grid', gap: 12 }}>
-        <div style={{ fontSize: 28, fontWeight: 900, letterSpacing: '-0.8px' }}>
-          Analytics (B2B KPIs)
+      <div className="analyticsPage">
+        <div className="analyticsHero">
+          <div className="analyticsTitle">Analytics (B2B KPIs)</div>
         </div>
         <ErrorBanner message={error} />
       </div>
     )
   }
 
+  const rangeContext = range === '7d' ? 'Daily' : 'Aggregated'
+  const rangeSubtext = range === '7d' ? 'Last 7 days' : 'Last 30 days'
+
+  const inflowData = inflowSeries.map((value, idx): ChartPoint => ({
+    day: range === '7d' ? `Day ${idx + 1}` : `Day ${idx + 1}`,
+    value,
+  }))
+
+  const readmissionData = readmissionSeries.map((value, idx): ChartPoint => ({
+    day: range === '7d' ? `Day ${idx + 1}` : `Day ${idx + 1}`,
+    value,
+  }))
+
   return (
-    <div style={{ display: 'grid', gap: 16 }}>
-      <div style={{ display: 'grid', gap: 6 }}>
-        <div style={{ fontSize: 28, fontWeight: 900, letterSpacing: '-0.8px' }}>
-          Analytics (B2B Healthcare)
-        </div>
-        <div style={{ color: 'var(--text)', fontSize: 14 }}>
-          Meaningful operational KPIs with responsive layout and loading states.
-        </div>
+    <div className="analyticsPage">
+      <div className="analyticsHero">
+        <div className="analyticsTitle">Analytics (B2B Healthcare)</div>
+        <div className="analyticsSubtitle">Meaningful operational KPIs with responsive layout, charts, and cohort insights.</div>
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+      <div className="analyticsControls">
         <div className="segmented" role="tablist" aria-label="Time range filter">
           <button
             type="button"
@@ -215,70 +200,113 @@ export default function AnalyticsPage() {
           </button>
         </div>
 
-        <div style={{ color: 'var(--text)', fontWeight: 700, fontSize: 13 }}>
-          Showing KPI trends for <b style={{ color: 'var(--text-h)' }}>{range === '7d' ? '7d' : '30d'}</b>
+        <div className="analyticsControlsRight">
+          Showing <b className="analyticsEmphasis">{range === '7d' ? '7d' : '30d'}</b> trends
         </div>
       </div>
 
-      <div className="responsiveKpiGrid" style={{ gap: 12, gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
-        {kpis.map((k) => (
-          <KpiCard key={k.label} label={k.label} value={k.value} sub={k.sub} trend={k.trend} />
-        ))}
-      </div>
-
-      <div className="twoColGrid">
-        <div className="chartWrap">
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'baseline', marginBottom: 8 }}>
-            <div style={{ fontWeight: 950, color: 'var(--text-h)' }}>Patient Inflow Trend</div>
-            <div style={{ color: 'var(--text)', fontWeight: 750, fontSize: 13 }}>{range === '7d' ? 'Daily' : 'Aggregated'}</div>
-          </div>
-          {chartLoading ? <Skeleton height={180} /> : <LineChart values={inflowSeries} />}
-        </div>
-
-        <div className="chartWrap">
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'baseline', marginBottom: 8 }}>
-            <div style={{ fontWeight: 950, color: 'var(--text-h)' }}>Readmission Trend</div>
-            <div style={{ color: 'var(--text)', fontWeight: 750, fontSize: 13 }}>Rate (%)</div>
-          </div>
-          {chartLoading ? <Skeleton height={180} /> : <BarChart values={readmissionSeries} />}
-        </div>
+      <div className="analyticsAnalyticsGridKpis" aria-label="Analytics KPIs">
+        {kpis.map((k) => {
+          const chipTone = getChipTone(k.trend)
+          const accentTone = getAccentTone(k.trend)
+          return (
+            <KpiCard
+              key={k.label}
+              title={k.label}
+              value={k.value}
+              trendDirection={k.trend.direction}
+              trendTone={chipTone}
+              accentTone={accentTone}
+              trendValue={k.trend.label}
+              subtext={rangeSubtext}
+            />
+          )
+        })}
       </div>
 
       <div className="twoColGrid">
-        <Card className="panel">
-          <div className="panelTitle">Care Quality Signals</div>
-          <div style={{ display: 'grid', gap: 14 }}>
-            <Progress value={78} label="Follow-up completion" />
-            <Progress value={64} label="Medication adherence" />
-          </div>
-        </Card>
+        <ChartCard title="Patient Inflow Trend" context={rangeContext}>
+          {chartLoading ? (
+            <Skeleton height={180} />
+          ) : (
+            <div className="analyticsChartArea">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={inflowData} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                  <XAxis dataKey="day" tick={{ fontSize: 12 }} />
+                  <YAxis tick={{ fontSize: 12 }} />
+                  <Tooltip content={<AnalyticsTooltip metric="Inflow" suffix="" />} />
+                  <Line type="monotone" dataKey="value" stroke="var(--accent)" strokeWidth={3} dot={{ r: 4, strokeWidth: 2 }} activeDot={{ r: 5 }} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </ChartCard>
 
-        <Card className="panel">
-          <div className="panelTitle">Cohort Snapshot</div>
-          <div style={{ display: 'grid', gap: 10 }}>
-            <div className="cohortRow">
-              <div className="cohortLeft">
-                <div className="cohortKey">High risk</div>
-                <div className="cohortSub">High readmission probability</div>
-              </div>
-              <div className="cohortValue">27%</div>
+        <ChartCard title="Readmission Trend" context="Rate (%)">
+          {chartLoading ? (
+            <Skeleton height={180} />
+          ) : (
+            <div className="analyticsChartArea">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={readmissionData} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                  <XAxis dataKey="day" tick={{ fontSize: 12 }} />
+                  <YAxis tick={{ fontSize: 12 }} />
+                  <Tooltip content={<AnalyticsTooltip metric="Readmissions" suffix="%" />} />
+                  <Bar
+                    dataKey="value"
+                    radius={[10, 10, 0, 0]}
+                    barCategoryGap="20%"
+                    onMouseLeave={() => setActiveBarIndex(null)}
+                  >
+                    {readmissionData.map((d, idx) => (
+                      <Cell
+                        key={d.day}
+                        fill="var(--accent)"
+                        opacity={activeBarIndex === null || activeBarIndex === idx ? 1 : 0.5}
+                        onMouseEnter={() => setActiveBarIndex(idx)}
+                      />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
             </div>
-            <div className="cohortRow">
-              <div className="cohortLeft">
-                <div className="cohortKey">Moderate risk</div>
-                <div className="cohortSub">Care plan in progress</div>
-              </div>
-              <div className="cohortValue">46%</div>
-            </div>
-            <div className="cohortRow">
-              <div className="cohortLeft">
-                <div className="cohortKey">Low risk</div>
-                <div className="cohortSub">Stable condition</div>
-              </div>
-              <div className="cohortValue">27%</div>
-            </div>
+          )}
+        </ChartCard>
+      </div>
+
+      <div className="twoColGrid">
+        <div className="analyticsCard">
+          <div className="analyticsSectionHeader">
+            <div className="analyticsSectionTitle">Care Quality Signals</div>
+            <div className="analyticsSectionContext">{rangeSubtext}</div>
           </div>
-        </Card>
+          <div className="analyticsProgressList">
+            <ProgressBar
+              label="Follow-up completion"
+              value={78}
+              trend={<span className="analyticsTrendTextPositive">+2%</span>}
+            />
+            <ProgressBar
+              label="Medication adherence"
+              value={64}
+              trend={<span className="analyticsTrendTextPositive">+1%</span>}
+            />
+          </div>
+        </div>
+
+        <div className="analyticsCard">
+          <div className="analyticsSectionHeader">
+            <div className="analyticsSectionTitle">Cohort Snapshot</div>
+            <div className="analyticsSectionContext">{rangeSubtext}</div>
+          </div>
+          <div className="analyticsProgressList">
+            <CohortItem level="high" percent={27} description="High readmission probability." />
+            <CohortItem level="moderate" percent={46} description="Care plan in progress." />
+            <CohortItem level="low" percent={27} description="Stable condition." />
+          </div>
+        </div>
       </div>
     </div>
   )

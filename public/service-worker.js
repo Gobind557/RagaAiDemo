@@ -1,5 +1,6 @@
 /* eslint-disable no-restricted-globals */
 
+
 self.addEventListener('message', (event) => {
   const data = event.data
   if (!data || data.type !== 'SHOW_NOTIFICATION') return
@@ -16,6 +17,7 @@ self.addEventListener('message', (event) => {
       tag,
       data: { url },
       renotify: true,
+      icon: '/icons.svg',
     }),
   )
 })

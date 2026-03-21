@@ -1,4 +1,5 @@
-import { memo, useEffect, useMemo, useState } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { CheckCircle2, Clock, PlusCircle, X } from 'lucide-react'
 import { ErrorBanner } from '../shared/ui/ErrorBanner'
 import { EmptyState } from '../shared/ui/EmptyState'
 import { Skeleton } from '../shared/ui/Skeleton'
@@ -25,15 +26,106 @@ function getRiskBucket(risk: number) {
   return 'low'
 }
 
-function RiskLabel({ risk }: { risk: number }) {
+function RiskBadge({ risk }: { risk: number }) {
   const bucket = getRiskBucket(risk)
   const label = bucket === 'high' ? 'High' : bucket === 'moderate' ? 'Moderate' : 'Low'
-  const color = bucket === 'high' ? 'rgba(220,38,38,0.85)' : bucket === 'moderate' ? 'rgba(234,179,8,0.9)' : 'rgba(34,197,94,0.9)'
+  const color = bucket === 'high' ? '#DC2626' : bucket === 'moderate' ? '#F59E0B' : '#16A34A'
   return (
-    <span style={{ fontWeight: 800, color }}>
-      {label} ({Math.round(risk * 100)}%)
+    <span style={{ fontWeight: 800, color, letterSpacing: '-0.2px' }}>
+      {label} <span style={{ fontWeight: 850, opacity: 0.85 }}>({Math.round(risk * 100)}%)</span>
     </span>
   )
+}
+
+function StatusBadge({ status }: { status: Patient['status'] }) {
+  return <span className={`statusPill status_${status.replaceAll(' ', '_')}`}>{status}</span>
+}
+
+function getDepartment(condition: string) {
+  const c = condition.toLowerCase()
+  if (/(copd|asthma|pneumonia)/.test(c)) return 'Pulmonology'
+  if (/(heart|cardio|atrial fibrillation|acute coronary|congestive)/.test(c)) return 'Cardiology'
+  if (/(diabetes)/.test(c)) return 'Endocrinology'
+  if (/(kidney|renal)/.test(c)) return 'Nephrology'
+  return 'General Medicine'
+}
+
+function getAttendingDoctor(condition: string) {
+  const department = getDepartment(condition)
+  const c = condition.toLowerCase()
+
+  if (department === 'Pulmonology') {
+    return { name: c.includes('copd') ? 'Dr. Sarah Thompson' : 'Dr. Michael Rivera', specialty: department }
+  }
+  if (department === 'Cardiology') {
+    return { name: 'Dr. Emily Carter', specialty: department }
+  }
+  if (department === 'Nephrology') {
+    return { name: 'Dr. Daniel Kim', specialty: department }
+  }
+  if (department === 'Endocrinology') {
+    return { name: 'Dr. Sophia Nguyen', specialty: department }
+  }
+
+  return { name: 'Dr. William Brooks', specialty: department }
+}
+
+function getCarePlanTasks(p: Patient) {
+  const bucket = getRiskBucket(p.readmissionRisk)
+  const department = getDepartment(p.condition).toLowerCase()
+
+  const base = [
+    { id: 't1', label: 'Monitor oxygen levels', done: p.status === 'Discharged', subtext: 'Due now for high-risk patients', tone: (bucket === 'high' ? 'bad' : 'warn') as 'bad' | 'warn' },
+    { id: 't2', label: 'Administer steroids', done: bucket !== 'high' && !department.includes('pulmon'), subtext: 'Due soon', tone: 'warn' as const },
+    { id: 't3', label: 'Add Task', done: false, subtext: 'Customize based on unit protocol', tone: 'good' as const },
+  ]
+
+  // Make pulmonary vs cardiology/nephrology tasks feel more relevant.
+  if (department.includes('cardiology')) {
+    return [
+      { id: 't1', label: 'Monitor vitals', done: p.status === 'Discharged', subtext: 'Trend BP and HR', tone: (bucket === 'high' ? 'bad' : 'warn') as 'bad' | 'warn' },
+      { id: 't2', label: 'Review anticoagulation', done: false, subtext: 'Check adherence & interactions', tone: 'warn' as const },
+      { id: 't3', label: 'Add Task', done: false, subtext: 'Create follow-ups for discharge readiness', tone: 'good' as const },
+    ]
+  }
+  if (department.includes('nephrology')) {
+    return [
+      { id: 't1', label: 'Track renal labs', done: p.status === 'Discharged', subtext: 'Monitor creatinine & electrolytes', tone: (bucket === 'high' ? 'bad' : 'warn') as 'bad' | 'warn' },
+      { id: 't2', label: 'Review fluid plan', done: false, subtext: 'Due soon', tone: 'warn' as const },
+      { id: 't3', label: 'Add Task', done: false, subtext: 'Add dialysis follow-up if needed', tone: 'good' as const },
+    ]
+  }
+
+  return base
+}
+
+function getMedications(p: Patient) {
+  const c = p.condition.toLowerCase()
+  if (c.includes('copd') || c.includes('asthma')) {
+    return [
+      { id: 'm1', name: 'Sulfate 2.5mg', sub: 'Oral • Scheduled', tone: 'warn' as const },
+      { id: 'm2', name: 'Inhaler - Nasonex', sub: 'Inhaled • Daily', tone: 'good' as const },
+      { id: 'm3', name: 'XIII. Losartan 50mg', sub: 'Oral • Nightly', tone: 'good' as const },
+    ]
+  }
+  if (c.includes('diabetes')) {
+    return [
+      { id: 'm1', name: 'Metformin 500mg', sub: 'Oral • Twice daily', tone: 'good' as const },
+      { id: 'm2', name: 'Glargine 10u', sub: 'SubQ • At bedtime', tone: 'warn' as const },
+    ]
+  }
+  if (c.includes('kidney') || c.includes('renal')) {
+    return [
+      { id: 'm1', name: 'Erythropoietin', sub: 'Injection • Weekly', tone: 'warn' as const },
+      { id: 'm2', name: 'Vitamin D supplement', sub: 'Oral • Daily', tone: 'good' as const },
+    ]
+  }
+  // Default (keeps UI populated even with sparse patient data).
+  return [
+    { id: 'm1', name: 'Inhaler - Nasonex', sub: 'Inhaled • Daily', tone: 'good' as const },
+    { id: 'm2', name: 'Amlodipine 5mg', sub: 'Oral • Morning', tone: 'warn' as const },
+    { id: 'm3', name: 'Losartan 50mg', sub: 'Oral • Nightly', tone: 'good' as const },
+  ]
 }
 
 function highlight(text: string, query: string) {
@@ -84,9 +176,7 @@ const PatientCard = memo(function PatientCard({
             {p.gender} • DOB {formatDate(p.dob)}
           </div>
         </div>
-        <div className={`statusPill status_${p.status.replaceAll(' ', '_')}`}>
-          {p.status}
-        </div>
+        <StatusBadge status={p.status} />
       </div>
 
       <div className="patientMeta">
@@ -109,7 +199,7 @@ const PatientCard = memo(function PatientCard({
         <div>
           <div className="metaKey">Readmission Risk</div>
           <div className="metaValue">
-            <RiskLabel risk={p.readmissionRisk} />
+            <RiskBadge risk={p.readmissionRisk} />
           </div>
         </div>
       </div>
@@ -143,10 +233,10 @@ const PatientRow = memo(function PatientRow({
       </div>
       <div className="patientRowCell">{highlight(p.condition, query)}</div>
       <div className="patientRowCell">
-        <div className={`statusPill status_${p.status.replaceAll(' ', '_')}`}>{p.status}</div>
+        <StatusBadge status={p.status} />
       </div>
       <div className="patientRowCell">
-        <RiskLabel risk={p.readmissionRisk} />
+        <RiskBadge risk={p.readmissionRisk} />
       </div>
     </div>
   )
@@ -158,6 +248,15 @@ export default function PatientDetailsPage() {
   const search = usePatientStore((s) => s.search)
   const setViewMode = usePatientStore((s) => s.setViewMode)
   const setSearch = usePatientStore((s) => s.setSearch)
+  const selectedPatient = usePatientStore((s) => s.selectedPatient)
+  const isDrawerOpen = usePatientStore((s) => s.isDrawerOpen)
+  const openPatientDrawer = usePatientStore((s) => s.openPatientDrawer)
+  const closePatientDrawer = usePatientStore((s) => s.closePatientDrawer)
+  const setPatientStatus = usePatientStore((s) => s.setPatientStatus)
+
+  // Local alias to reduce JSX churn (drawer logic lives here).
+  const selected = selectedPatient
+  const drawerOpen = isDrawerOpen
 
   const [loading, setLoading] = useState(true)
   const [uiError, setUiError] = useState<string | null>(null)
@@ -165,14 +264,19 @@ export default function PatientDetailsPage() {
   const [statusFilter, setStatusFilter] = useState<'all' | Patient['status']>('all')
   const [riskFilter, setRiskFilter] = useState<'all' | 'high' | 'moderate' | 'low'>('all')
 
-  const [selected, setSelected] = useState<Patient | null>(null)
-  const [drawerOpen, setDrawerOpen] = useState(false)
+  const [activeTab, setActiveTab] = useState<'overview' | 'timeline' | 'notes'>('overview')
+  const [notesDraft, setNotesDraft] = useState('')
+  const [dischargeOpen, setDischargeOpen] = useState(false)
+  const [dischargeNote, setDischargeNote] = useState('')
+  const drawerScrollRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
     const simulate = params.get('error')
     if (simulate === 'patients') {
-      setUiError('Simulated patient module error (demo).')
+      window.setTimeout(() => {
+        setUiError('Simulated patient module error (demo).')
+      }, 0)
     }
 
     const t = window.setTimeout(() => setLoading(false), 550)
@@ -200,31 +304,35 @@ export default function PatientDetailsPage() {
   }, [patients, debouncedSearch, statusFilter, riskFilter])
 
   useEffect(() => {
-    if (!drawerOpen) return
+    if (!isDrawerOpen) return
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setDrawerOpen(false)
-        setSelected(null)
+        closePatientDrawer()
+        setDischargeOpen(false)
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [drawerOpen])
+  }, [isDrawerOpen, closePatientDrawer])
+
+  useEffect(() => {
+    if (!isDrawerOpen) return
+    // Keep tabs stable when switching content to avoid "jumping".
+    drawerScrollRef.current?.scrollTo({ top: 0 })
+  }, [activeTab, isDrawerOpen])
 
   return (
-    <div style={{ display: 'grid', gap: 16 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-        <div style={{ display: 'grid', gap: 6 }}>
-          <div style={{ fontSize: 28, fontWeight: 900, letterSpacing: '-0.8px' }}>Patient Details</div>
-          <div style={{ color: 'var(--text)', fontSize: 14 }}>
-            View as grid or list with responsive layout and persisted preference.
-          </div>
+    <div className="patientsPage">
+      <div className="patientsHeader">
+        <div className="patientsHeaderLeft">
+          <div className="patientsTitle">Patients</div>
+          <div className="patientsSubtitle">Search, filter, and open a patient drawer for care workflow actions.</div>
         </div>
 
-        <div className="segmented" role="tablist" aria-label="Patient view mode">
+        <div className="patientsSegmented" role="tablist" aria-label="Patients view mode">
           <button
             type="button"
-            className={`segBtn ${viewMode === 'grid' ? 'active' : ''}`}
+            className={`patientsSegBtn ${viewMode === 'grid' ? 'active' : ''}`}
             onClick={() => setViewMode('grid')}
             aria-pressed={viewMode === 'grid'}
           >
@@ -232,7 +340,7 @@ export default function PatientDetailsPage() {
           </button>
           <button
             type="button"
-            className={`segBtn ${viewMode === 'list' ? 'active' : ''}`}
+            className={`patientsSegBtn ${viewMode === 'list' ? 'active' : ''}`}
             onClick={() => setViewMode('list')}
             aria-pressed={viewMode === 'list'}
           >
@@ -241,8 +349,8 @@ export default function PatientDetailsPage() {
         </div>
       </div>
 
-      <div style={{ display: 'grid', gap: 10 }}>
-        <label className="field">
+      <div className="patientsControls">
+        <label className="field patientsSearchField">
           <div className="fieldLabel">Search patients</div>
           <input
             className="input"
@@ -252,8 +360,8 @@ export default function PatientDetailsPage() {
           />
         </label>
 
-        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-          <label className="field" style={{ flex: '1 1 200px' }}>
+        <div className="patientsFiltersGrid">
+          <label className="field">
             <div className="fieldLabel">Status</div>
             <select
               className="select"
@@ -268,7 +376,7 @@ export default function PatientDetailsPage() {
             </select>
           </label>
 
-          <label className="field" style={{ flex: '1 1 200px' }}>
+          <label className="field">
             <div className="fieldLabel">Risk</div>
             <select
               className="select"
@@ -311,8 +419,11 @@ export default function PatientDetailsPage() {
                 p={p}
                 query={debouncedSearch}
                 onOpen={(p) => {
-                  setSelected(p)
-                  setDrawerOpen(true)
+                  openPatientDrawer(p)
+                  setActiveTab('overview')
+                  setNotesDraft('')
+                  setDischargeOpen(false)
+                  setDischargeNote('')
                 }}
               />
             ))}
@@ -331,8 +442,11 @@ export default function PatientDetailsPage() {
                 p={p}
                 query={debouncedSearch}
                 onOpen={(p) => {
-                  setSelected(p)
-                  setDrawerOpen(true)
+                  openPatientDrawer(p)
+                  setActiveTab('overview')
+                  setNotesDraft('')
+                  setDischargeOpen(false)
+                  setDischargeNote('')
                 }}
               />
             ))}
@@ -347,102 +461,390 @@ export default function PatientDetailsPage() {
           aria-modal="true"
           aria-label={`Patient details for ${selected.name}`}
           onClick={() => {
-            setDrawerOpen(false)
-            setSelected(null)
+            closePatientDrawer()
+            setDischargeOpen(false)
           }}
         >
           <div
             className="drawer"
             onClick={(e) => e.stopPropagation()}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'flex-start' }}>
-              <div>
-                <div className="drawerTitle">{selected.name}</div>
-                <div style={{ color: 'var(--text)', fontSize: 13, fontWeight: 750, marginTop: 4 }}>
-                  {selected.gender} • DOB {formatDate(selected.dob)} • MRN {selected.mrn}
-                </div>
-              </div>
-              <button
-                type="button"
-                className="btn btnSecondary drawerClose"
-                onClick={() => {
-                  setDrawerOpen(false)
-                  setSelected(null)
-                }}
-                aria-label="Close patient details"
-              >
-                Close
-              </button>
-            </div>
+              <div className="patientsDrawerHeader">
+                <div className="patientsDrawerHeaderLeft">
+                  <div
+                    className="patientsDrawerAvatar"
+                    aria-hidden="true"
+                  >
+                    {selected.name.trim().charAt(0).toUpperCase()}
+                  </div>
 
-            <div style={{ display: 'grid', gap: 12, overflow: 'auto', paddingRight: 6 }}>
-              <div className="drawerSection">
-                <div style={{ fontWeight: 950, color: 'var(--text-h)' }}>Clinical Summary</div>
-                <div style={{ display: 'grid', gap: 10, marginTop: 10 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
-                    <div style={{ color: 'var(--text)', fontWeight: 800 }}>Condition</div>
-                    <div style={{ color: 'var(--text-h)', fontWeight: 850 }}>{selected.condition}</div>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
-                    <div style={{ color: 'var(--text)', fontWeight: 800 }}>Status</div>
-                    <div className={`statusPill status_${selected.status.replaceAll(' ', '_')}`}>{selected.status}</div>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
-                    <div style={{ color: 'var(--text)', fontWeight: 800 }}>Bed</div>
-                    <div style={{ color: 'var(--text-h)', fontWeight: 850 }}>{selected.bed ?? '—'}</div>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
-                    <div style={{ color: 'var(--text)', fontWeight: 800 }}>Last Visit</div>
-                    <div style={{ color: 'var(--text-h)', fontWeight: 850 }}>{formatDate(selected.lastVisit)}</div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="drawerSection">
-                <div style={{ fontWeight: 950, color: 'var(--text-h)' }}>Readmission Risk</div>
-                <div style={{ marginTop: 10, display: 'grid', gap: 8 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
-                    <div style={{ color: 'var(--text)', fontWeight: 800 }}>Risk bucket</div>
-                    <Badge
-                      tone={
-                        selected.readmissionRisk >= 0.6
-                          ? 'bad'
-                          : selected.readmissionRisk >= 0.3
-                            ? 'warn'
-                            : 'good'
-                      }
-                    >
-                      {getRiskBucket(selected.readmissionRisk).toUpperCase()}
-                    </Badge>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
-                    <div style={{ color: 'var(--text)', fontWeight: 800 }}>Risk score</div>
-                    <div style={{ color: 'var(--text-h)', fontWeight: 900 }}>
-                      {Math.round(selected.readmissionRisk * 100)}%
+                  <div>
+                    <div className="drawerTitle">{selected.name}</div>
+                    <div className="patientsDrawerSubtitle">
+                      {selected.gender} • DOB {formatDate(selected.dob)} • MRN {selected.mrn}
                     </div>
                   </div>
-                  <div style={{ color: 'var(--text)', fontSize: 13, fontWeight: 700 }}>
-                    Treatment time: {selected.treatmentTimeDays} days. Use this risk segmentation to route care plans faster.
+                </div>
+
+                <div className="patientsDrawerHeaderRight">
+                  <StatusBadge status={selected.status} />
+                  <button
+                    type="button"
+                    className="patientsDrawerCloseBtn"
+                    onClick={() => {
+                      closePatientDrawer()
+                      setDischargeOpen(false)
+                    }}
+                    aria-label="Close patient details"
+                  >
+                    <X size={18} />
+                  </button>
+                </div>
+              </div>
+
+            <div className="patientsDrawerTabs" role="tablist" aria-label="Patient details tabs">
+              <button
+                type="button"
+                className={`patientsDrawerTab ${activeTab === 'overview' ? 'active' : ''}`}
+                role="tab"
+                aria-selected={activeTab === 'overview'}
+                onClick={() => setActiveTab('overview')}
+              >
+                Overview
+              </button>
+              <button
+                type="button"
+                className={`patientsDrawerTab ${activeTab === 'timeline' ? 'active' : ''}`}
+                role="tab"
+                aria-selected={activeTab === 'timeline'}
+                onClick={() => setActiveTab('timeline')}
+              >
+                Timeline
+              </button>
+              <button
+                type="button"
+                className={`patientsDrawerTab ${activeTab === 'notes' ? 'active' : ''}`}
+                role="tab"
+                aria-selected={activeTab === 'notes'}
+                onClick={() => setActiveTab('notes')}
+              >
+                Notes
+              </button>
+            </div>
+
+            <div
+              ref={drawerScrollRef}
+              className="patientsDrawerScroll"
+              style={{ display: 'grid', gap: 12, paddingRight: 6 }}
+            >
+              {activeTab === 'overview' ? (
+                <div style={{ display: 'grid', gap: 12 }}>
+                  <div className="drawerSection">
+                    <div style={{ fontWeight: 800, color: 'var(--text-h)' }}>Overview</div>
+
+                    {(() => {
+                      const department = getDepartment(selected.condition)
+                      const attending = getAttendingDoctor(selected.condition)
+
+                      return (
+                        <div style={{ display: 'grid', gap: 10, marginTop: 10 }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, minWidth: 0 }}>
+                            <div style={{ color: 'var(--text)', fontWeight: 650 }}>Condition</div>
+                            <div
+                              style={{
+                                color: 'var(--text-h)',
+                                fontWeight: 700,
+                                minWidth: 0,
+                                overflowWrap: 'anywhere',
+                              }}
+                            >
+                              {selected.condition}
+                            </div>
+                          </div>
+
+                          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, minWidth: 0 }}>
+                            <div style={{ color: 'var(--text)', fontWeight: 650 }}>Department</div>
+                            <div
+                              style={{
+                                color: 'var(--text-h)',
+                                fontWeight: 700,
+                                minWidth: 0,
+                                overflowWrap: 'anywhere',
+                              }}
+                            >
+                              {department}
+                            </div>
+                          </div>
+
+                          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'flex-start', minWidth: 0 }}>
+                            <div style={{ color: 'var(--text)', fontWeight: 650 }}>Doctor</div>
+                            <div style={{ display: 'grid', justifyItems: 'end', gap: 2, minWidth: 0 }}>
+                              <div
+                                style={{
+                                  color: 'var(--text-h)',
+                                  fontWeight: 700,
+                                  textAlign: 'right',
+                                  minWidth: 0,
+                                  overflowWrap: 'anywhere',
+                                }}
+                              >
+                                {attending.name}
+                              </div>
+                              <div style={{ color: 'var(--text)', fontSize: 12, fontWeight: 650 }}>{attending.specialty}</div>
+                            </div>
+                          </div>
+
+                          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, minWidth: 0 }}>
+                            <div style={{ color: 'var(--text)', fontWeight: 650 }}>Last Visit</div>
+                            <div style={{ display: 'grid', justifyItems: 'end', gap: 6 }}>
+                              <div style={{ color: 'var(--text-h)', fontWeight: 700 }}>{formatDate(selected.lastVisit)}</div>
+                            </div>
+                          </div>
+
+                          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, minWidth: 0 }}>
+                            <div style={{ color: 'var(--text)', fontWeight: 650 }}>Risk</div>
+                            <div style={{ display: 'flex', justifyContent: 'flex-end', minWidth: 0 }}>
+                              <RiskBadge risk={selected.readmissionRisk} />
+                            </div>
+                          </div>
+                        </div>
+                      )
+                    })()}
+                  </div>
+
+                  <div className="twoColGrid">
+                    <div className="drawerSection">
+                      <div
+                        style={{
+                          fontWeight: 800,
+                          color: 'var(--text-h)',
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          gap: 12,
+                          alignItems: 'center',
+                        }}
+                      >
+                        <span>Care Plan</span>
+                        <span
+                          style={{
+                            color: selected.status === 'Discharged' ? 'rgba(22,163,74,1)' : 'var(--text)',
+                            whiteSpace: 'nowrap',
+                            flexShrink: 0,
+                          }}
+                        >
+                          {selected.status === 'Discharged' ? 'Completed' : 'Pending'}
+                        </span>
+                      </div>
+                      <div style={{ marginTop: 10, display: 'grid', gap: 10 }}>
+                        {getCarePlanTasks(selected).map((t) => {
+                          const isCompleted = t.done
+                          const isAddTask = t.id === 't3'
+                          const iconColor = isCompleted
+                            ? '#16A34A'
+                            : t.tone === 'bad'
+                              ? '#DC2626'
+                              : t.tone === 'warn'
+                                ? '#F59E0B'
+                                : '#7C3AED'
+
+                          const IconComp = isAddTask ? PlusCircle : isCompleted ? CheckCircle2 : Clock
+                          const statusText = isCompleted ? 'Completed' : 'Pending'
+
+                          return (
+                            <div
+                              key={t.id}
+                              style={{
+                                display: 'flex',
+                                gap: 10,
+                                alignItems: 'flex-start',
+                              }}
+                            >
+                              <div style={{ color: iconColor, marginTop: 2 }}>
+                                <IconComp size={18} />
+                              </div>
+                              <div style={{ display: 'grid', gap: 2, minWidth: 0 }}>
+                                <div style={{ color: 'var(--text-h)', fontWeight: 800 }}>{t.label}</div>
+                                <div style={{ color: 'var(--text)', fontWeight: 650, fontSize: 13 }}>{t.subtext}</div>
+                              </div>
+                              <div style={{ marginLeft: 'auto', paddingTop: 2 }}>
+                                <span
+                                  style={{
+                                    fontWeight: 800,
+                                    color: iconColor,
+                                    whiteSpace: 'nowrap',
+                                    flexShrink: 0,
+                                  }}
+                                >
+                                  {statusText}
+                                </span>
+                              </div>
+                            </div>
+                          )
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="drawerSection">
+                      <div style={{ fontWeight: 800, color: 'var(--text-h)' }}>Medications</div>
+                      <div style={{ marginTop: 10, display: 'grid', gap: 10 }}>
+                        {getMedications(selected).map((m) => (
+                          <div key={m.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center' }}>
+                            <div style={{ display: 'grid', gap: 2 }}>
+                              <div style={{ color: 'var(--text-h)', fontWeight: 800 }}>{m.name}</div>
+                              <div style={{ color: 'var(--text)', fontWeight: 650, fontSize: 13 }}>{m.sub}</div>
+                            </div>
+                            <Badge tone={m.tone}>Active</Badge>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="patientsDrawerActionRow">
+                    <button
+                      type="button"
+                      className="btn btnSuccess"
+                      disabled={selected.status === 'Discharged'}
+                      onClick={() => setDischargeOpen(true)}
+                    >
+                      Discharge
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+
+              {activeTab === 'timeline' ? (
+                <div style={{ display: 'grid', gap: 12 }}>
+                  <div className="drawerSection">
+                    <div style={{ fontWeight: 800, color: 'var(--text-h)' }}>Timeline</div>
+                    <div style={{ marginTop: 10, display: 'grid', gap: 10 }}>
+                      {(() => {
+                        const lastVisit = new Date(selected.lastVisit)
+                        const admission = new Date(lastVisit.getTime() - selected.treatmentTimeDays * 24 * 60 * 60 * 1000)
+                        const nextReview = new Date(lastVisit.getTime() + 3 * 24 * 60 * 60 * 1000)
+                        const department = getDepartment(selected.condition)
+
+                        const items = [
+                          {
+                            id: 'tl1',
+                            when: formatDate(admission.toISOString()),
+                            title: 'Admitted',
+                            detail: `Assigned to ${department}`,
+                          },
+                          {
+                            id: 'tl2',
+                            when: formatDate(selected.lastVisit),
+                            title: 'Clinical review',
+                            detail: `Readmission risk ${Math.round(selected.readmissionRisk * 100)}%`,
+                          },
+                          {
+                            id: 'tl3',
+                            when: formatDate(nextReview.toISOString()),
+                            title: 'Next checkpoint',
+                            detail: 'Care plan follow-up',
+                          },
+                        ]
+
+                        return items.map((it) => (
+                          <div
+                            key={it.id}
+                            style={{
+                              border: '1px solid rgba(0,0,0,0.05)',
+                              borderRadius: 14,
+                              background: 'rgba(0,0,0,0.01)',
+                              padding: 12,
+                              display: 'grid',
+                              gap: 4,
+                            }}
+                          >
+                            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'baseline' }}>
+                              <div style={{ color: 'var(--text-h)', fontWeight: 800 }}>{it.title}</div>
+                              <div style={{ color: 'var(--text)', fontWeight: 700, fontSize: 12 }}>{it.when}</div>
+                            </div>
+                            <div style={{ color: 'var(--text)', fontWeight: 650, fontSize: 13 }}>{it.detail}</div>
+                          </div>
+                        ))
+                      })()}
+                    </div>
+                  </div>
+                </div>
+              ) : null}
+
+              {activeTab === 'notes' ? (
+                <div style={{ display: 'grid', gap: 12 }}>
+                  <div className="drawerSection">
+                    <div style={{ fontWeight: 800, color: 'var(--text-h)' }}>Notes</div>
+                    <div style={{ marginTop: 10, display: 'grid', gap: 10 }}>
+                      <textarea
+                        className="textarea"
+                        value={notesDraft}
+                        onChange={(e) => setNotesDraft(e.target.value)}
+                        placeholder="Add clinical notes, discharge criteria, and follow-up instructions..."
+                        aria-label="Patient notes"
+                      />
+                      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+                        <button type="button" className="btn btnSecondary" onClick={() => setNotesDraft('')}>
+                          Clear
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btnPrimary"
+                          onClick={() => {
+                            // UI-only demo behavior.
+                            setNotesDraft((v) => v.trim().length ? v : 'Saved: (demo note)')
+                          }}
+                        >
+                          Save
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+
+            {dischargeOpen ? (
+              <div
+                className="modalOverlay"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Confirm discharge"
+                onClick={() => setDischargeOpen(false)}
+              >
+                <div className="modalCard" onClick={(e) => e.stopPropagation()}>
+                  <div>
+                    <div className="modalTitle">Confirm Discharge</div>
+                    <div style={{ color: 'var(--text)', fontWeight: 650, fontSize: 13, marginTop: 4 }}>
+                      Add discharge note (optional)
+                    </div>
+                  </div>
+
+                  <textarea
+                    className="textarea"
+                    value={dischargeNote}
+                    onChange={(e) => setDischargeNote(e.target.value)}
+                    placeholder="Enter discharge note..."
+                    aria-label="Discharge note"
+                  />
+
+                  <div className="modalActions">
+                    <button type="button" className="btn btnSecondary" onClick={() => setDischargeOpen(false)}>
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btnSuccess"
+                      onClick={() => {
+                        if (selected) setPatientStatus(selected.id, 'Discharged')
+                        setDischargeOpen(false)
+                      }}
+                    >
+                      Confirm
+                    </button>
                   </div>
                 </div>
               </div>
-            </div>
-
-            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center' }}>
-              <div style={{ color: 'var(--text)', fontSize: 13, fontWeight: 700 }}>
-                Tip: Press <b style={{ color: 'var(--text-h)' }}>Esc</b> to close.
-              </div>
-              <button
-                type="button"
-                className="btn btnPrimary"
-                onClick={() => {
-                  setDrawerOpen(false)
-                  setSelected(null)
-                }}
-              >
-                Done
-              </button>
-            </div>
+            ) : null}
           </div>
         </div>
       ) : null}

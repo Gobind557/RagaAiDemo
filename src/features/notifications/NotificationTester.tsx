@@ -5,7 +5,6 @@ type PermissionState = 'default' | 'denied' | 'granted'
 export function NotificationTester() {
   const [permission, setPermission] = useState<PermissionState>('default')
   const [status, setStatus] = useState<string | null>(null)
-  const [toast, setToast] = useState<string | null>(null)
   const [history, setHistory] = useState<Array<{ id: string; title: string; body: string; at: string }>>([])
 
   const isSupported = useMemo(() => {
@@ -27,9 +26,9 @@ export function NotificationTester() {
     }
   }
 
+
   async function triggerNotification() {
     setStatus(null)
-    setToast(null)
 
     if (!isSupported) {
       setStatus('Notifications or service workers are not supported in this browser.')
@@ -68,7 +67,6 @@ export function NotificationTester() {
       }
 
       setStatus('Notification triggered.')
-      setToast('Notification sent. Click it to open patient details.')
       setHistory((h) => [
         {
           id: `${Date.now()}`,
@@ -80,7 +78,6 @@ export function NotificationTester() {
       ].slice(0, 6))
       window.setTimeout(() => {
         setStatus(null)
-        setToast(null)
       }, 2200)
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to trigger notification.'
@@ -91,60 +88,57 @@ export function NotificationTester() {
   return (
     <div className="notifTester">
       <div className="notifTesterLayout">
-        <div className="notifPermissionLine">
-          Permission: <b className="notifPermissionValue">{permission}</b>
-        </div>
-
-        <div className="notifActions">
-          <button className="btn btnSecondary" onClick={requestPermission} type="button">
-            Request Permission
-          </button>
-          <button
-            className="btn btnPrimary"
-            onClick={triggerNotification}
-            type="button"
-            disabled={permission !== 'granted'}
-          >
-            Trigger Alert
-          </button>
-        </div>
-
-        {status ? (
-          <div className={status.includes('triggered') ? 'successBanner' : 'errorBannerLike'} role="status">
-            {status}
+        <div className="notifSection notifPermissionSection">
+          <div className="notifPermissionLine">
+            Permission: <b className="notifPermissionValue">{permission}</b>
           </div>
-        ) : null}
 
-        <div className="notifHistory">
-          <div className="notifHistoryTitle">Notification History</div>
-          {history.length === 0 ? (
-            <div className="notifHistoryEmpty">
-              No notifications yet. Trigger one to populate this list.
+          <div className="notifActions">
+            <button className="btn btnSecondary" onClick={requestPermission} type="button">
+              Request Permission
+            </button>
+            <button
+              className="btn btnPrimary"
+              onClick={triggerNotification}
+              type="button"
+              disabled={permission !== 'granted'}
+            >
+              Trigger Alert
+            </button>
+          </div>
+
+          {status ? (
+            <div className={status.includes('triggered') ? 'successBanner' : 'errorBannerLike'} role="status">
+              {status}
             </div>
-          ) : (
-            <div className="notifHistoryGrid">
-              {history.map((item) => (
-                <div
-                  key={item.id}
-                  className="notifHistoryItem"
-                >
-                  <div className="notifHistoryTop">
-                    <div className="notifHistoryItemTitle">{item.title}</div>
-                    <div className="notifHistoryItemAt">{item.at}</div>
+          ) : null}
+
+        </div>
+
+        <div className="notifSection notifHistorySection">
+          <div className="notifHistory">
+            <div className="notifHistoryTitle">Notification History</div>
+            {history.length === 0 ? (
+              <div className="notifHistoryEmpty">
+                No notifications yet. Trigger one to populate this list.
+              </div>
+            ) : (
+              <div className="notifHistoryGrid">
+                {history.map((item) => (
+                  <div key={item.id} className="notifHistoryItem">
+                    <div className="notifHistoryTop">
+                      <div className="notifHistoryItemTitle">{item.title}</div>
+                      <div className="notifHistoryItemAt">{item.at}</div>
+                    </div>
+                    <div className="notifHistoryItemBody">{item.body}</div>
                   </div>
-                  <div className="notifHistoryItemBody">{item.body}</div>
-                </div>
-              ))}
-            </div>
-          )}
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
-      {toast ? (
-        <div className="toast" role="status">
-          {toast}
-        </div>
-      ) : null}
     </div>
   )
 }

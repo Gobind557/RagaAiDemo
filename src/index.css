@@ -147,7 +147,7 @@ code {
   border: 1px solid transparent;
   border-radius: 12px;
   padding: 10px 14px;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.15px;
   cursor: pointer;
 }
@@ -175,7 +175,7 @@ code {
 }
 
 .fieldLabel {
-  font-weight: 650;
+  font-weight: 600;
   color: var(--text-h);
 }
 
@@ -217,7 +217,7 @@ code {
 }
 
 .toggleLabel {
-  font-weight: 650;
+  font-weight: 600;
   color: var(--text-h);
 }
 
@@ -370,6 +370,22 @@ code {
     0 12px 30px rgba(2, 6, 23, 0.1);
 }
 
+/* Semantic KPI tints (subtle backgrounds) */
+.kpiTint_positive {
+  background: rgba(34, 197, 94, 0.06);
+  border-color: rgba(34, 197, 94, 0.22);
+}
+
+.kpiTint_neutral {
+  background: rgba(124, 58, 237, 0.06);
+  border-color: rgba(124, 58, 237, 0.22);
+}
+
+.kpiTint_alert {
+  background: rgba(220, 38, 38, 0.06);
+  border-color: rgba(220, 38, 38, 0.22);
+}
+
 .card {
   border: 1px solid var(--border);
   background: #fff;
@@ -459,6 +475,8 @@ code {
   background: rgba(0, 0, 0, 0.01);
   font-weight: 750;
   font-size: 12px;
+  white-space: nowrap;
+  line-height: 1;
 }
 
 .badge_neutral {
@@ -511,7 +529,7 @@ code {
 }
 
 .cohortKey {
-  font-weight: 800;
+  font-weight: 750;
   color: var(--text-h);
 }
 
@@ -522,7 +540,7 @@ code {
 }
 
 .cohortValue {
-  font-weight: 900;
+  font-weight: 800;
   font-size: 22px;
   letter-spacing: -0.6px;
   color: var(--text-h);
@@ -543,7 +561,7 @@ code {
 }
 
 .patientName {
-  font-weight: 900;
+  font-weight: 800;
   font-size: 18px;
   letter-spacing: -0.4px;
   color: var(--text-h);
@@ -554,7 +572,7 @@ code {
   border-radius: 999px;
   border: 1px solid var(--border);
   background: rgba(0, 0, 0, 0.01);
-  font-weight: 750;
+  font-weight: 650;
   font-size: 12px;
   white-space: nowrap;
   line-height: 1;
@@ -588,13 +606,13 @@ code {
 .metaKey {
   font-size: 12px;
   color: var(--text);
-  font-weight: 700;
+  font-weight: 650;
 }
 
 .metaValue {
   font-size: 13px;
   color: var(--text-h);
-  font-weight: 650;
+  font-weight: 600;
   margin-top: 4px;
 }
 
@@ -630,7 +648,7 @@ code {
   gap: 12px;
   padding: 0 4px;
   color: var(--text);
-  font-weight: 850;
+  font-weight: 750;
   font-size: 12px;
   letter-spacing: -0.2px;
 }
@@ -651,6 +669,8 @@ code {
   display: grid;
   justify-items: end;
   z-index: 1000;
+  overflow: hidden;
+  animation: patientsOverlayIn 180ms ease both;
 }
 
 .drawer {
@@ -658,15 +678,42 @@ code {
   height: 100svh;
   background: var(--bg);
   border-left: 1px solid var(--border);
-  padding: 18px;
+  overflow-x: hidden;
+  overflow-y: hidden;
+  padding: 14px;
   display: grid;
-  grid-template-rows: auto 1fr auto;
-  gap: 14px;
+  /* Header + tabs + scrollable content + footer */
+  grid-template-rows: auto auto 1fr auto;
+  gap: 12px;
+  animation: patientsDrawerIn 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes patientsOverlayIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes patientsDrawerIn {
+  from {
+    transform: translateX(48px);
+    opacity: 0;
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
 }
 
 .drawerTitle {
   font-size: 22px;
-  font-weight: 950;
+  font-weight: 850;
   letter-spacing: -0.6px;
 }
 
@@ -678,7 +725,7 @@ code {
   border: 1px solid var(--border);
   border-radius: 16px;
   background: rgba(0, 0, 0, 0.01);
-  padding: 14px;
+  padding: 12px;
 }
 
 .mark {
@@ -714,13 +761,13 @@ code {
 .activityTime {
   font-size: 12px;
   color: var(--text);
-  font-weight: 750;
+  font-weight: 700;
 }
 
 .activityText {
   font-size: 13px;
   color: var(--text-h);
-  font-weight: 700;
+  font-weight: 650;
 }
 
 .chartWrap {
@@ -742,7 +789,7 @@ code {
   border: 0;
   background: transparent;
   color: var(--text);
-  font-weight: 850;
+  font-weight: 750;
   cursor: pointer;
 }
 
@@ -1060,7 +1107,7 @@ code {
 
 .patientRowCell {
   color: var(--text-h);
-  font-weight: 650;
+  font-weight: 600;
   font-size: 13px;
 }
 
@@ -1094,15 +1141,17 @@ code {
 
 .sectionHeaderTitle {
   font-size: 24px;
-  font-weight: 800;
+  font-weight: 750;
   letter-spacing: -0.6px;
   color: var(--text-h);
+  line-height: 1.1;
 }
 
 .sectionHeaderSubtitle {
   color: var(--text);
   font-size: 13.5px;
-  font-weight: 650;
+  font-weight: 600;
+  line-height: 1.2;
 }
 
 .dashboardKpiGrid4 {
@@ -1188,9 +1237,9 @@ code {
 
 .activityItem {
   display: grid;
-  grid-template-columns: 44px 1fr;
+  grid-template-columns: 44px 1fr auto auto;
   gap: 12px;
-  align-items: flex-start;
+  align-items: center;
   padding: 12px 12px;
   border-bottom: 1px solid var(--border);
   transition: background 0.15s ease, transform 0.15s ease;
@@ -1242,6 +1291,24 @@ code {
   min-width: 0;
 }
 
+.activityMain {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.activityActionRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.activityStatus {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .activityLine1 {
   display: flex;
   align-items: center;
@@ -1264,14 +1331,13 @@ code {
   font-size: 12px;
   line-height: 1;
   margin-top: 0;
-  margin-left: auto; /* pushes timestamp + risk to the right within activityLine2 */
   white-space: nowrap;
 }
 
 .activityCondition {
-  color: var(--text-h);
-  font-weight: 600;
-  font-size: 13px;
+  color: var(--text);
+  font-weight: 650;
+  font-size: 12px;
 }
 
 .activityLine2 {
@@ -1285,11 +1351,15 @@ code {
 .activityAction {
   color: var(--text-h);
   font-weight: 700;
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .activityRight {
-  display: none; /* unused after timestamp/risk moved into activityLine2 */
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  white-space: nowrap;
 }
 
 .riskBadge {
@@ -1382,7 +1452,7 @@ code {
   margin-top: 10px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 10px;
 }
 
@@ -1440,6 +1510,34 @@ code {
   min-height: 0;
 }
 
+.notifSection {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0; /* allow children to shrink for inner scroll */
+}
+
+.notifPermissionSection {
+  flex: 0 0 auto;
+}
+
+.notifHistorySection {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.notifSection + .notifSection {
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
+  padding-top: 14px;
+  margin-top: 14px;
+}
+
+.notifAlertSummary {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 650;
+}
+
 .notifPermissionLine {
   color: var(--text);
   font-size: 13px;
@@ -1465,7 +1563,7 @@ code {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-top: 8px;
+  margin-top: 0;
   flex: 1;
   min-height: 0;
 }
@@ -1532,6 +1630,11 @@ code {
   border-radius: 14px;
   padding: 10px;
   background: rgba(0, 0, 0, 0.01);
+  transition: background 0.15s ease;
+}
+
+.notifHistoryItem:hover {
+  background: rgba(248, 250, 252, 1);
 }
 
 .notifHistoryTop {
@@ -1544,17 +1647,477 @@ code {
 .notifHistoryItemTitle {
   font-weight: 800;
   color: var(--text-h);
+  line-height: 1.2;
 }
 
 .notifHistoryItemAt {
   color: var(--text);
   font-size: 12px;
   font-weight: 700;
+  white-space: nowrap;
+  text-align: right;
 }
 
 .notifHistoryItemBody {
   color: var(--text);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
   margin-top: 4px;
+}
+
+/* =========================
+   Patients Page (SaaS UX)
+   ========================= */
+.patientsPage {
+  display: grid;
+  gap: 16px;
+}
+
+.patientsHeader {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+
+.patientsHeaderLeft {
+  display: grid;
+  gap: 6px;
+}
+
+.patientsTitle {
+  font-size: 28px;
+  font-weight: 950;
+  letter-spacing: -0.8px;
+  color: var(--text-h);
+}
+
+.patientsSubtitle {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.patientsControls {
+  display: grid;
+  gap: 12px;
+}
+
+.patientsSearchField {
+  width: 100%;
+}
+
+.patientsFiltersGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+@media (max-width: 820px) {
+  .patientsFiltersGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.patientsSegmented {
+  display: inline-flex;
+  background: rgba(17, 24, 39, 0.04); /* gray-100-ish */
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 4px;
+  gap: 4px;
+}
+
+.patientsSegBtn {
+  border: 0;
+  background: transparent;
+  color: rgba(107, 114, 128, 1); /* gray-500 */
+  font-weight: 900;
+  letter-spacing: -0.15px;
+  cursor: pointer;
+  padding: 10px 16px;
+  border-radius: 10px;
+  transition:
+    background 160ms ease,
+    box-shadow 160ms ease,
+    color 160ms ease,
+    transform 160ms ease;
+}
+
+.patientsSegBtn.active {
+  background: #fff;
+  color: var(--text-h);
+  box-shadow:
+    0 1px 2px rgba(2, 6, 23, 0.04),
+    0 8px 24px rgba(2, 6, 23, 0.06);
+}
+
+.patientsSegBtn:active {
+  transform: translateY(1px);
+}
+
+/* Strengthen card/table look for patients */
+.patientCard {
+  border: 1px solid var(--border);
+  background: #fff;
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow:
+    0 1px 2px rgba(2, 6, 23, 0.03),
+    0 6px 20px rgba(2, 6, 23, 0.05);
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease,
+    border-color 160ms ease;
+}
+
+.patientCard:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 1px 2px rgba(2, 6, 23, 0.05),
+    0 14px 34px rgba(2, 6, 23, 0.12);
+  border-color: rgba(124, 58, 237, 0.25);
+}
+
+.patientCard.patientClickable:hover {
+  background: #fff; /* override generic clickable tint */
+  transform: translateY(-2px);
+}
+
+.patientGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+.patientMeta {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 12px;
+}
+
+.metaKey {
+  font-size: 12px;
+  color: var(--text);
+  font-weight: 700;
+}
+
+.metaValue {
+  font-size: 13px;
+  color: var(--text-h);
+  font-weight: 700;
+  margin-top: 4px;
+}
+
+.patientClickable {
+  cursor: pointer;
+  transition: none;
+}
+
+.patientRow {
+  border: 1px solid var(--border);
+  background: #fff;
+  border-radius: 16px;
+  padding: 12px 14px;
+  display: grid;
+  grid-template-columns: 2fr 2fr 1fr 1fr;
+  gap: 12px;
+  align-items: center;
+  transition:
+    background 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.patientRow:hover {
+  background: rgba(248, 250, 252, 1); /* gray-50-ish */
+  border-color: rgba(124, 58, 237, 0.25);
+  box-shadow:
+    0 1px 2px rgba(2, 6, 23, 0.03),
+    0 10px 28px rgba(2, 6, 23, 0.08);
+}
+
+.patientRow.patientClickable:hover {
+  transform: none; /* override generic clickable hover */
+  background: rgba(248, 250, 252, 1);
+}
+
+.patientListHeader {
+  display: grid;
+  grid-template-columns: 2fr 2fr 1fr 1fr;
+  gap: 12px;
+  padding: 0 6px;
+  color: var(--text);
+  font-weight: 950;
+  font-size: 12px;
+  letter-spacing: 0.28px;
+  text-transform: uppercase;
+}
+
+.patientRowCellHeader {
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.patientRowCell {
+  color: var(--text-h);
+  font-weight: 650;
+  font-size: 13px;
+}
+
+.patientRowCellHeader,
+.patientRowCell {
+  min-width: 0;
+}
+
+.patientRowLeft {
+  display: grid;
+  gap: 4px;
+}
+
+.patientNameSm {
+  font-weight: 850;
+  color: var(--text-h);
+  letter-spacing: -0.3px;
+}
+
+.patientList {
+  display: grid;
+  gap: 10px;
+}
+
+@media (max-width: 820px) {
+  .patientListHeader {
+    display: none;
+  }
+
+  .patientRow {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 10px;
+    align-items: start;
+  }
+
+  .patientRow > :nth-child(1),
+  .patientRow > :nth-child(2) {
+    grid-column: 1 / -1;
+  }
+
+  .patientRow > :nth-child(3) {
+    justify-self: start;
+    align-self: center;
+  }
+
+  .patientRow > :nth-child(4) {
+    justify-self: end;
+    align-self: center;
+    text-align: right;
+  }
+}
+
+/* Drawer UI to match Patients UX */
+.patientsDrawerHeader {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.patientsDrawerHeaderLeft {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-width: 0;
+}
+
+.patientsDrawerAvatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-weight: 850;
+  letter-spacing: -0.6px;
+  color: var(--text-h);
+  background: rgba(124, 58, 237, 0.10);
+  border: 1px solid rgba(124, 58, 237, 0.28);
+  flex: 0 0 auto;
+}
+
+.patientsDrawerSubtitle {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 650;
+  margin-top: 4px;
+}
+
+.patientsDrawerHeaderRight {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.patientsDrawerCloseBtn {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.85);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  color: var(--text-h);
+  transition: box-shadow 160ms ease, transform 160ms ease, background 160ms ease;
+}
+
+.patientsDrawerCloseBtn:hover {
+  box-shadow:
+    0 1px 2px rgba(2, 6, 23, 0.04),
+    0 10px 26px rgba(2, 6, 23, 0.08);
+}
+
+.patientsDrawerCloseBtn:active {
+  transform: translateY(1px);
+}
+
+.patientsDrawerTabs {
+  display: inline-flex;
+  border-radius: 14px;
+  padding: 4px;
+  background: rgba(17, 24, 39, 0.04);
+  border: 1px solid var(--border);
+  gap: 4px;
+  position: static;
+  z-index: auto;
+  backdrop-filter: none;
+}
+
+.patientsDrawerTab {
+  border: 0;
+  background: transparent;
+  color: rgba(107, 114, 128, 1);
+  font-weight: 750;
+  cursor: pointer;
+  padding: 10px 14px;
+  border-radius: 10px;
+  white-space: nowrap;
+  transition:
+    background 160ms ease,
+    box-shadow 160ms ease,
+    color 160ms ease;
+  line-height: 1;
+  height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.patientsDrawerTab.active {
+  background: #fff;
+  color: var(--text-h);
+  box-shadow:
+    0 1px 2px rgba(2, 6, 23, 0.04),
+    0 8px 24px rgba(2, 6, 23, 0.06);
+}
+
+.patientsDrawerActionRow {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0;
+}
+
+.patientsDrawerScroll {
+  overflow-y: auto;
+  min-height: 0;
+  scrollbar-gutter: stable;
+  overflow-x: hidden;
+  padding-bottom: 16px;
+  word-break: break-word;
+  /* Prevent short words from breaking in the middle */
+  overflow-wrap: break-word;
+}
+
+.patientsDrawerHeader .drawerTitle {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+
+.patientsDrawerHeader .patientsDrawerSubtitle {
+  font-weight: 650;
+  opacity: 0.95;
+}
+
+.btnSuccess {
+  background: rgba(22, 163, 74, 0.95);
+  color: #fff;
+  border: 1px solid transparent;
+  box-shadow: 0 10px 25px rgba(22, 163, 74, 0.18);
+}
+
+.btnSuccess:hover {
+  box-shadow: 0 14px 34px rgba(22, 163, 74, 0.25);
+}
+
+/* =========================
+   Patient Drawer Enhancements
+   ========================= */
+.textarea {
+  min-height: 140px;
+  width: 100%;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgba(0, 0, 0, 0.01);
+  color: var(--text-h);
+  outline: none;
+  resize: vertical;
+  box-sizing: border-box;
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 145%;
+}
+
+.textarea:focus {
+  border-color: rgba(170, 59, 255, 0.55);
+  box-shadow: 0 0 0 4px var(--accent-bg);
+}
+
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: grid;
+  place-items: center;
+  z-index: 2500;
+  padding: 18px;
+}
+
+.modalCard {
+  width: min(520px, 100%);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 18px;
+  display: grid;
+  gap: 14px;
+  box-shadow:
+    rgba(2, 6, 23, 0.08) 0 10px 15px -3px,
+    rgba(2, 6, 23, 0.05) 0 4px 6px -2px;
+}
+
+.modalTitle {
+  font-weight: 950;
+  font-size: 20px;
+  letter-spacing: -0.4px;
+  color: var(--text-h);
+}
+
+.modalActions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
 }

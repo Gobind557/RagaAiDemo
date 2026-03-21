@@ -1,0 +1,378 @@
+.analyticsPage {
+  display: grid;
+  gap: 16px;
+}
+
+.analyticsHero {
+  display: grid;
+  gap: 6px;
+}
+
+.analyticsTitle {
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: -0.8px;
+  color: var(--text-h);
+}
+
+.analyticsSubtitle {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.analyticsControls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.analyticsControlsRight {
+  color: var(--text);
+  font-weight: 750;
+  font-size: 13px;
+}
+
+.analyticsFilters {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.analyticsAnalyticsGridKpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 1050px) {
+  .analyticsAnalyticsGridKpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .analyticsAnalyticsGridKpis {
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+  }
+}
+
+.analyticsCard {
+  border: 1px solid var(--border);
+  background: #fff;
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow:
+    0 1px 2px rgba(2, 6, 23, 0.04),
+    0 6px 20px rgba(2, 6, 23, 0.06);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.analyticsCard:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 1px 2px rgba(2, 6, 23, 0.05),
+    0 12px 30px rgba(2, 6, 23, 0.1);
+}
+
+.analyticsSectionHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.analyticsSectionTitle {
+  font-weight: 950;
+  color: var(--text-h);
+}
+
+.analyticsSectionContext {
+  color: var(--text);
+  font-weight: 750;
+  font-size: 13px;
+}
+
+.analyticsKpiCard {
+  border-radius: 16px;
+  padding: 18px;
+  background: #fff;
+  border: 1px solid var(--border);
+  box-shadow:
+    0 1px 2px rgba(2, 6, 23, 0.04),
+    0 6px 20px rgba(2, 6, 23, 0.06);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.analyticsKpiCard:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 1px 2px rgba(2, 6, 23, 0.05),
+    0 12px 30px rgba(2, 6, 23, 0.1);
+}
+
+.analyticsKpiInner {
+  display: grid;
+  gap: 8px;
+}
+
+.analyticsKpiTitleRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.analyticsKpiTitle {
+  font-size: 13px;
+  color: var(--text);
+  font-weight: 750;
+}
+
+.analyticsKpiValue {
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: -0.8px;
+  color: var(--text-h);
+}
+
+.analyticsKpiSub {
+  font-size: 12.5px;
+  color: var(--text);
+  font-weight: 650;
+}
+
+.analyticsKpiTrendChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-weight: 900;
+  font-size: 12px;
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.analyticsKpiTrendChip--positive {
+  color: rgba(22, 163, 74, 0.95);
+  background: rgba(22, 163, 74, 0.08);
+  border-color: rgba(22, 163, 74, 0.22);
+}
+
+.analyticsKpiTrendChip--negative {
+  color: rgba(220, 38, 38, 0.95);
+  background: rgba(220, 38, 38, 0.08);
+  border-color: rgba(220, 38, 38, 0.22);
+}
+
+.analyticsKpiTrendChip--neutral {
+  color: rgba(124, 58, 237, 0.95);
+  background: rgba(124, 58, 237, 0.08);
+  border-color: rgba(124, 58, 237, 0.22);
+}
+
+.analyticsKpiAccent--positive {
+  border-left: 4px solid rgba(22, 163, 74, 0.95);
+  background: rgba(22, 163, 74, 0.06);
+}
+
+.analyticsKpiAccent--negative {
+  border-left: 4px solid rgba(220, 38, 38, 0.95);
+  background: rgba(220, 38, 38, 0.06);
+}
+
+.analyticsKpiAccent--neutral {
+  border-left: 4px solid rgba(124, 58, 237, 0.95);
+  background: rgba(124, 58, 237, 0.06);
+}
+
+.analyticsTrendArrow {
+  font-weight: 950;
+  letter-spacing: -0.2px;
+}
+
+.analyticsProgressRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.analyticsProgressLabel {
+  font-weight: 800;
+  color: var(--text-h);
+  font-size: 13px;
+}
+
+.analyticsProgressValue {
+  font-weight: 900;
+  color: var(--text-h);
+  font-size: 13px;
+}
+
+.analyticsProgressTrack {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.35);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  overflow: hidden;
+}
+
+.analyticsProgressFill {
+  height: 100%;
+  border-radius: 999px;
+  background: rgba(124, 58, 237, 0.85);
+}
+
+.analyticsProgressFill--high {
+  background: rgba(220, 38, 38, 0.85);
+}
+
+.analyticsProgressFill--moderate {
+  background: rgba(245, 158, 11, 0.85);
+}
+
+.analyticsProgressFill--low {
+  background: rgba(22, 163, 74, 0.85);
+}
+
+.analyticsProgressTrend {
+  color: var(--text-h);
+  font-weight: 900;
+}
+
+.analyticsCohortDescription {
+  color: var(--text);
+  font-weight: 650;
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.analyticsCohortItem {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.analyticsCohortTopRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.analyticsCohortLabel {
+  font-weight: 900;
+  font-size: 12px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.analyticsCohortLabel--high {
+  color: rgba(220, 38, 38, 0.95);
+  background: rgba(220, 38, 38, 0.08);
+  border-color: rgba(220, 38, 38, 0.22);
+}
+
+.analyticsCohortLabel--moderate {
+  color: rgba(245, 158, 11, 0.95);
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.25);
+}
+
+.analyticsCohortLabel--low {
+  color: rgba(22, 163, 74, 0.95);
+  background: rgba(22, 163, 74, 0.08);
+  border-color: rgba(22, 163, 74, 0.22);
+}
+
+.analyticsCohortPercent {
+  font-weight: 950;
+  font-size: 14px;
+  color: var(--text-h);
+  white-space: nowrap;
+}
+
+.analyticsChartHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.analyticsChartTitle {
+  font-weight: 950;
+  color: var(--text-h);
+}
+
+.analyticsChartRange {
+  color: var(--text);
+  font-weight: 750;
+  font-size: 13px;
+}
+
+.analyticsChartTooltip {
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  box-shadow:
+    0 1px 2px rgba(2, 6, 23, 0.04),
+    0 6px 20px rgba(2, 6, 23, 0.06);
+}
+
+.analyticsTooltipTitle {
+  font-weight: 900;
+  color: var(--text-h);
+  font-size: 12.5px;
+  margin-bottom: 6px;
+}
+
+.analyticsTooltipRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--text);
+  font-weight: 750;
+  font-size: 12.5px;
+}
+
+.analyticsChartLegendDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.analyticsProgressList {
+  display: grid;
+  gap: 14px;
+}
+
+.analyticsTrendTextPositive {
+  color: rgba(22, 163, 74, 0.95);
+  font-weight: 900;
+}
+
+.analyticsTrendTextNegative {
+  color: rgba(220, 38, 38, 0.95);
+  font-weight: 900;
+}
+
+.analyticsChartArea {
+  height: 180px;
+}
+
+.analyticsEmphasis {
+  color: var(--text-h);
+}
+
