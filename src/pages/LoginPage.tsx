@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../features/auth/auth.store'
 import { Button } from '../shared/ui/Button'
-import { ErrorBanner } from '../shared/ui/ErrorBanner'
 import { Input } from '../shared/ui/Input'
+
+const TOAST_MS = 5200
 
 export default function LoginPage() {
   const navigate = useNavigate()
@@ -13,18 +14,43 @@ export default function LoginPage() {
   const error = useAuthStore((s) => s.error)
   const authChecked = useAuthStore((s) => s.authChecked)
   const user = useAuthStore((s) => s.user)
+  const setStoreError = useAuthStore((s) => s.setError)
 
   const [mode, setMode] = useState<'login' | 'signup'>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
-  const [localError, setLocalError] = useState<string | null>(null)
+  const [toastMessage, setToastMessage] = useState<string | null>(null)
+  const toastTimerRef = useRef<number | null>(null)
+
+  const showToast = useCallback((message: string) => {
+    if (toastTimerRef.current != null) {
+      window.clearTimeout(toastTimerRef.current)
+    }
+    setToastMessage(message)
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMessage(null)
+      toastTimerRef.current = null
+    }, TOAST_MS)
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current != null) window.clearTimeout(toastTimerRef.current)
+    }
+  }, [])
 
   useEffect(() => {
     if (authChecked && user) {
       navigate('/', { replace: true })
     }
   }, [authChecked, user, navigate])
+
+  useEffect(() => {
+    if (error) {
+      showToast(error)
+    }
+  }, [error, showToast])
 
   const canSubmit = useMemo(() => {
     if (loading) return false
@@ -35,22 +61,21 @@ export default function LoginPage() {
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
-    setLocalError(null)
 
     const trimmedEmail = email.trim()
     const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)
     if (!emailOk) {
-      setLocalError('Please enter a valid email address.')
+      showToast('Please enter a valid email address.')
       return
     }
     if (password.length < 6) {
-      setLocalError('Password must be at least 6 characters.')
+      showToast('Password must be at least 6 characters.')
       return
     }
 
     if (mode === 'signup') {
       if (password !== confirmPassword) {
-        setLocalError('Passwords do not match.')
+        showToast('Passwords do not match.')
         return
       }
       await register(trimmedEmail, password)
@@ -62,14 +87,20 @@ export default function LoginPage() {
 
   return (
     <div className="centeredScreen">
+      {toastMessage ? (
+        <div className="toast toast--auth toast--error" role="alert" aria-live="assertive">
+          {toastMessage}
+        </div>
+      ) : null}
+
       <div
         style={{
           width: 'min(520px, 100%)',
           border: '1px solid var(--border)',
-          background: 'rgba(0,0,0,0.01)',
+          background: '#fff',
           borderRadius: 18,
           padding: 20,
-          boxShadow: '0 10px 25px rgba(0,0,0,0.04)',
+          boxShadow: '0 10px 25px rgba(0,0,0,0.06)',
         }}
       >
         <div style={{ marginBottom: 10 }}>
@@ -87,7 +118,12 @@ export default function LoginPage() {
             className={`btn ${mode === 'login' ? 'btnPrimary' : 'btnSecondary'}`}
             onClick={() => {
               setMode('login')
-              setLocalError(null)
+              setStoreError(null)
+              setToastMessage(null)
+              if (toastTimerRef.current != null) {
+                window.clearTimeout(toastTimerRef.current)
+                toastTimerRef.current = null
+              }
             }}
             disabled={loading}
           >
@@ -98,20 +134,18 @@ export default function LoginPage() {
             className={`btn ${mode === 'signup' ? 'btnPrimary' : 'btnSecondary'}`}
             onClick={() => {
               setMode('signup')
-              setLocalError(null)
+              setStoreError(null)
+              setToastMessage(null)
+              if (toastTimerRef.current != null) {
+                window.clearTimeout(toastTimerRef.current)
+                toastTimerRef.current = null
+              }
             }}
             disabled={loading}
           >
             Sign up
           </button>
         </div>
-
-        {(localError ?? error) ? (
-          <div style={{ marginBottom: 14 }}>
-            {localError ? <ErrorBanner message={localError} /> : null}
-            {!localError && error ? <ErrorBanner message={error} /> : null}
-          </div>
-        ) : null}
 
         <form onSubmit={onSubmit} style={{ display: 'grid', gap: 12 }}>
           <Input
@@ -145,13 +179,8 @@ export default function LoginPage() {
           <Button type="submit" disabled={!canSubmit} variant="primary">
             {loading ? (mode === 'login' ? 'Signing in...' : 'Creating account...') : mode === 'login' ? 'Login' : 'Create account'}
           </Button>
-
-          <div style={{ color: 'var(--text)', fontSize: 14, marginTop: 4 }}>
-            Demo note: set Firebase env vars in `VITE_FIREBASE_*` to enable real authentication.
-          </div>
         </form>
       </div>
     </div>
   )
 }
-

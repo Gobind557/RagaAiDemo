@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { User } from 'firebase/auth'
+import { getAuthErrorMessage } from './authErrorMessage'
 import { loginWithEmailPassword, logout, registerWithEmailPassword } from '../../services/firebase'
 
 type AuthState = {
@@ -33,8 +34,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       const result = await loginWithEmailPassword(email, password)
       set({ user: result.user, authChecked: true })
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Login failed'
-      set({ error: message })
+      set({ error: getAuthErrorMessage(err) })
     } finally {
       set({ loading: false })
     }
@@ -46,8 +46,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       const result = await registerWithEmailPassword(email, password)
       set({ user: result.user, authChecked: true })
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Registration failed'
-      set({ error: message })
+      set({ error: getAuthErrorMessage(err) })
     } finally {
       set({ loading: false })
     }
@@ -59,8 +58,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       await logout()
       set({ user: null, authChecked: true })
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Logout failed'
-      set({ error: message })
+      set({ error: getAuthErrorMessage(err) })
     } finally {
       set({ loading: false })
     }
