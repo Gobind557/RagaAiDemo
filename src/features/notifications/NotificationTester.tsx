@@ -1,136 +1,200 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { useNavigate } from 'react-router-dom'
+import { mockPatients } from '../../entities/patient/patient.data'
+import { useNotificationHistoryStore } from './notificationHistory.store'
+import type { HealthcareNotificationKind } from './healthcareNotification.types'
+import { sendNotification } from './sendNotification'
 
 type PermissionState = 'default' | 'denied' | 'granted'
 
+const KINDS: HealthcareNotificationKind[] = ['PATIENT_ALERT', 'DISCHARGE', 'CARE_UPDATE']
+
+const KIND_LABELS: Record<HealthcareNotificationKind, string> = {
+  PATIENT_ALERT: 'Patient alert',
+  DISCHARGE: 'Discharge',
+  CARE_UPDATE: 'Care update',
+}
+
+const TOAST_MS = 4000
+
 export function NotificationTester() {
-  const [permission, setPermission] = useState<PermissionState>('default')
-  const [status, setStatus] = useState<string | null>(null)
-  const [history, setHistory] = useState<Array<{ id: string; title: string; body: string; at: string }>>([])
+  const navigate = useNavigate()
+  const [permission, setPermission] = useState<PermissionState>(() =>
+    typeof window !== 'undefined' && 'Notification' in window
+      ? (Notification.permission as PermissionState)
+      : 'default',
+  )
+  const [demoPatientId, setDemoPatientId] = useState(() => mockPatients[0]?.id ?? 'p-1001')
+  const toastTimerRef = useRef<number | null>(null)
+  const [toast, setToast] = useState<{ message: string; tone: 'success' | 'error' } | null>(null)
+
+  const history = useNotificationHistoryStore((s) => s.items)
+  const clearHistory = useNotificationHistoryStore((s) => s.clear)
 
   const isSupported = useMemo(() => {
     return 'Notification' in window && 'serviceWorker' in navigator
   }, [])
 
+  const showToast = useCallback((message: string, tone: 'success' | 'error') => {
+    if (toastTimerRef.current != null) {
+      window.clearTimeout(toastTimerRef.current)
+      toastTimerRef.current = null
+    }
+    setToast({ message, tone })
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast(null)
+      toastTimerRef.current = null
+    }, TOAST_MS)
+  }, [])
+
   useEffect(() => {
-    if (!isSupported) return
-    setPermission(Notification.permission)
-  }, [isSupported])
+    return () => {
+      if (toastTimerRef.current != null) window.clearTimeout(toastTimerRef.current)
+    }
+  }, [])
 
   async function requestPermission() {
     if (!isSupported) return
     try {
       const next = await Notification.requestPermission()
-      setPermission(next)
+      setPermission(next as PermissionState)
     } catch {
-      setStatus('Unable to request notification permission.')
+      showToast('Unable to request notification permission.', 'error')
     }
   }
 
-
-  async function triggerNotification() {
-    setStatus(null)
-
-    if (!isSupported) {
-      setStatus('Notifications or service workers are not supported in this browser.')
+  const triggerDemo = async (kind: HealthcareNotificationKind) => {
+    const p = mockPatients.find((x) => x.id === demoPatientId) ?? mockPatients[0]
+    if (!p) {
+      showToast('No demo patients loaded.', 'error')
       return
     }
-
-    if (Notification.permission !== 'granted') {
-      setStatus('Grant notification permission to trigger alerts.')
-      return
-    }
-
     try {
-      const registration = await navigator.serviceWorker.ready
-
-      const payload = {
-        title: 'Healthcare Alert',
-        body: 'Patient care update received. Click to review details.',
-        tag: 'healthcare-alert',
-        url: '/patients',
-      }
-
-      const message = {
-        type: 'SHOW_NOTIFICATION',
-        payload: {
-          ...payload,
-        },
-      }
-
-      if (navigator.serviceWorker.controller?.postMessage) {
-        // Controller exists only after SW takes control of the page.
-        navigator.serviceWorker.controller.postMessage(message)
-      } else if (registration.active?.postMessage) {
-        registration.active.postMessage(message)
-      } else {
-        throw new Error('Service worker is not active yet.')
-      }
-
-      setStatus('Notification triggered.')
-      setHistory((h) => [
-        {
-          id: `${Date.now()}`,
-          title: payload.title,
-          body: payload.body,
-          at: new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }),
-        },
-        ...h,
-      ].slice(0, 6))
-      window.setTimeout(() => {
-        setStatus(null)
-      }, 2200)
+      await sendNotification({
+        kind,
+        patientId: p.id,
+        patientName: p.name,
+      })
+      showToast('Alert queued — check history and system notification (if permitted).', 'success')
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to trigger notification.'
-      setStatus(message)
+      const message = err instanceof Error ? err.message : 'Failed to send notification.'
+      showToast(message, 'error')
     }
   }
+
+  const formatAt = (iso: string) => {
+    try {
+      return new Date(iso).toLocaleString(undefined, {
+        month: 'short',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+    } catch {
+      return iso
+    }
+  }
+
+  const toastEl =
+    toast != null
+      ? createPortal(
+          <div
+            className={`toast toast--auth ${toast.tone === 'error' ? 'toast--error' : 'toast--success'}`}
+            role="status"
+            aria-live="polite"
+          >
+            {toast.message}
+          </div>,
+          document.body,
+        )
+      : null
 
   return (
     <div className="notifTester">
+      {toastEl}
+
       <div className="notifTesterLayout">
         <div className="notifSection notifPermissionSection">
-          <div className="notifPermissionLine">
-            Permission: <b className="notifPermissionValue">{permission}</b>
-          </div>
-
-          <div className="notifActions">
-            <button className="btn btnSecondary" onClick={requestPermission} type="button">
-              Request Permission
-            </button>
-            <button
-              className="btn btnPrimary"
-              onClick={triggerNotification}
-              type="button"
-              disabled={permission !== 'granted'}
-            >
-              Trigger Alert
-            </button>
-          </div>
-
-          {status ? (
-            <div className={status.includes('triggered') ? 'successBanner' : 'errorBannerLike'} role="status">
-              {status}
+          <div className="notifControlsTop">
+            <div className="notifPermissionRow">
+              <span className="notifPermissionLine">
+                Permission: <b className="notifPermissionValue">{permission}</b>
+              </span>
+              {permission !== 'granted' ? (
+                <button className="btn btnSecondary notifPermBtn" onClick={requestPermission} type="button">
+                  Request
+                </button>
+              ) : null}
             </div>
-          ) : null}
 
+            <div className="notifToolbar">
+              <select
+                className="select notifPatientSelect"
+                value={demoPatientId}
+                onChange={(e) => setDemoPatientId(e.target.value)}
+                aria-label="Patient for demo alerts"
+                title="Demo patient"
+              >
+                {mockPatients.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+              <div className="notifKindButtons" role="group" aria-label="Send demo alert types">
+                {KINDS.map((kind) => (
+                  <button
+                    key={kind}
+                    type="button"
+                    className="btn btnPrimary notifKindBtn"
+                    onClick={() => void triggerDemo(kind)}
+                  >
+                    {KIND_LABELS[kind]}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
         </div>
 
         <div className="notifSection notifHistorySection">
           <div className="notifHistory">
-            <div className="notifHistoryTitle">Notification History</div>
+            <div className="notifHistoryHeaderRow">
+              <div className="notifHistoryTitle">Alert history</div>
+              {history.length > 0 ? (
+                <button type="button" className="btn btnSecondary notifHistoryClear" onClick={() => clearHistory()}>
+                  Clear
+                </button>
+              ) : null}
+            </div>
             {history.length === 0 ? (
               <div className="notifHistoryEmpty">
-                No notifications yet. Trigger one to populate this list.
+                No alerts yet. Send a demo alert above — history stays on the dashboard even if OS notifications are
+                off.
               </div>
             ) : (
               <div className="notifHistoryGrid">
                 {history.map((item) => (
                   <div key={item.id} className="notifHistoryItem">
                     <div className="notifHistoryTop">
-                      <div className="notifHistoryItemTitle">{item.title}</div>
-                      <div className="notifHistoryItemAt">{item.at}</div>
+                      <div>
+                        <span className={`notifKindPill notifKind_${item.kind}`}>{KIND_LABELS[item.kind]}</span>
+                        <div className="notifHistoryItemTitle">{item.title}</div>
+                      </div>
+                      <div className="notifHistoryItemAt">{formatAt(item.at)}</div>
+                    </div>
+                    <div className="notifHistoryItemMeta">
+                      {item.patientName ?? item.patientId} · {item.patientId}
                     </div>
                     <div className="notifHistoryItemBody">{item.body}</div>
+                    <button
+                      type="button"
+                      className="btn btnSecondary notifHistoryOpenBtn"
+                      onClick={() => navigate(item.path)}
+                    >
+                      Open in app
+                    </button>
                   </div>
                 ))}
               </div>
@@ -138,8 +202,6 @@ export function NotificationTester() {
           </div>
         </div>
       </div>
-
     </div>
   )
 }
-

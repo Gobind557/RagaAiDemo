@@ -1,4 +1,5 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { CheckCircle2, Clock, PlusCircle, X } from 'lucide-react'
 import { ErrorBanner } from '../shared/ui/ErrorBanner'
 import { EmptyState } from '../shared/ui/EmptyState'
@@ -254,6 +255,8 @@ export default function PatientDetailsPage() {
   const closePatientDrawer = usePatientStore((s) => s.closePatientDrawer)
   const setPatientStatus = usePatientStore((s) => s.setPatientStatus)
 
+  const [searchParams, setSearchParams] = useSearchParams()
+
   // Local alias to reduce JSX churn (drawer logic lives here).
   const selected = selectedPatient
   const drawerOpen = isDrawerOpen
@@ -269,6 +272,33 @@ export default function PatientDetailsPage() {
   const [dischargeOpen, setDischargeOpen] = useState(false)
   const [dischargeNote, setDischargeNote] = useState('')
   const drawerScrollRef = useRef<HTMLDivElement | null>(null)
+  /** Last patientId we opened from the URL — avoids reopening when close clears store before query updates. */
+  const urlPatientSyncedRef = useRef<string | null>(null)
+
+  const handleClosePatientDrawer = useCallback(() => {
+    setDischargeOpen(false)
+    // Clear query first (then close store) so we rarely hit a stale ?patientId= + closed drawer.
+    if (searchParams.get('patientId')) {
+      const next = new URLSearchParams(searchParams)
+      next.delete('patientId')
+      setSearchParams(next, { replace: true })
+    }
+    closePatientDrawer()
+  }, [closePatientDrawer, searchParams, setSearchParams])
+
+  const handleOpenPatient = useCallback(
+    (p: Patient) => {
+      openPatientDrawer(p)
+      setActiveTab('overview')
+      setNotesDraft('')
+      setDischargeOpen(false)
+      setDischargeNote('')
+      const next = new URLSearchParams(searchParams)
+      next.set('patientId', p.id)
+      setSearchParams(next, { replace: true })
+    },
+    [openPatientDrawer, searchParams, setSearchParams],
+  )
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
@@ -303,23 +333,72 @@ export default function PatientDetailsPage() {
     })
   }, [patients, debouncedSearch, statusFilter, riskFilter])
 
+  const patientIdFromUrl = searchParams.get('patientId')
+
+  useEffect(() => {
+    if (loading) return
+
+    if (!patientIdFromUrl) {
+      urlPatientSyncedRef.current = null
+      return
+    }
+
+    const p = patients.find((x) => x.id === patientIdFromUrl)
+    if (!p) return
+
+    if (selectedPatient?.id === patientIdFromUrl && isDrawerOpen) {
+      urlPatientSyncedRef.current = patientIdFromUrl
+      return
+    }
+
+    // Stale frame: drawer was closed but ?patientId= still present — do not reopen.
+    if (!isDrawerOpen && !selectedPatient && urlPatientSyncedRef.current === patientIdFromUrl) {
+      return
+    }
+
+    openPatientDrawer(p)
+    setActiveTab('overview')
+    urlPatientSyncedRef.current = patientIdFromUrl
+  }, [
+    patientIdFromUrl,
+    loading,
+    patients,
+    openPatientDrawer,
+    selectedPatient,
+    isDrawerOpen,
+  ])
+
   useEffect(() => {
     if (!isDrawerOpen) return
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        closePatientDrawer()
-        setDischargeOpen(false)
+        handleClosePatientDrawer()
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [isDrawerOpen, closePatientDrawer])
+  }, [isDrawerOpen, handleClosePatientDrawer])
 
   useEffect(() => {
     if (!isDrawerOpen) return
     // Keep tabs stable when switching content to avoid "jumping".
     drawerScrollRef.current?.scrollTo({ top: 0 })
   }, [activeTab, isDrawerOpen])
+
+  // Hide page scrollbar / block background scroll while drawer is open (only drawer should scroll).
+  useEffect(() => {
+    if (!drawerOpen) return
+    const html = document.documentElement
+    const body = document.body
+    const prevHtmlOverflow = html.style.overflow
+    const prevBodyOverflow = body.style.overflow
+    html.style.overflow = 'hidden'
+    body.style.overflow = 'hidden'
+    return () => {
+      html.style.overflow = prevHtmlOverflow
+      body.style.overflow = prevBodyOverflow
+    }
+  }, [drawerOpen])
 
   return (
     <div className="patientsPage">
@@ -360,8 +439,8 @@ export default function PatientDetailsPage() {
           />
         </label>
 
-        <div className="patientsFiltersGrid">
-          <label className="field">
+        <div className="patientsFiltersRow">
+          <label className="field patientsFilterField">
             <div className="fieldLabel">Status</div>
             <select
               className="select"
@@ -376,7 +455,7 @@ export default function PatientDetailsPage() {
             </select>
           </label>
 
-          <label className="field">
+          <label className="field patientsFilterField">
             <div className="fieldLabel">Risk</div>
             <select
               className="select"
@@ -418,13 +497,7 @@ export default function PatientDetailsPage() {
                 key={p.id}
                 p={p}
                 query={debouncedSearch}
-                onOpen={(p) => {
-                  openPatientDrawer(p)
-                  setActiveTab('overview')
-                  setNotesDraft('')
-                  setDischargeOpen(false)
-                  setDischargeNote('')
-                }}
+                onOpen={handleOpenPatient}
               />
             ))}
           </div>
@@ -441,13 +514,7 @@ export default function PatientDetailsPage() {
                 key={p.id}
                 p={p}
                 query={debouncedSearch}
-                onOpen={(p) => {
-                  openPatientDrawer(p)
-                  setActiveTab('overview')
-                  setNotesDraft('')
-                  setDischargeOpen(false)
-                  setDischargeNote('')
-                }}
+                onOpen={handleOpenPatient}
               />
             ))}
           </div>
@@ -461,8 +528,7 @@ export default function PatientDetailsPage() {
           aria-modal="true"
           aria-label={`Patient details for ${selected.name}`}
           onClick={() => {
-            closePatientDrawer()
-            setDischargeOpen(false)
+            handleClosePatientDrawer()
           }}
         >
           <div
@@ -492,8 +558,7 @@ export default function PatientDetailsPage() {
                     type="button"
                     className="patientsDrawerCloseBtn"
                     onClick={() => {
-                      closePatientDrawer()
-                      setDischargeOpen(false)
+                      handleClosePatientDrawer()
                     }}
                     aria-label="Close patient details"
                   >

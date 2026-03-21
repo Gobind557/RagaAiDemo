@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuthStore } from '../features/auth/auth.store'
+import { ServiceWorkerNavigateBridge } from '../features/notifications/ServiceWorkerNavigateBridge'
 import './AppLayout.css'
 
 export function AppLayout() {
@@ -9,6 +10,7 @@ export function AppLayout() {
 
   return (
     <div className="appShell">
+      <ServiceWorkerNavigateBridge />
       <aside className="sidebar">
         <div className="brand">
           <div className="brandMark" />
